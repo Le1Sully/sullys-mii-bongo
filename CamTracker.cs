@@ -20,9 +20,9 @@ sealed class CamTracker : IDisposable
 
     public CamTracker(string baseUrl) => _baseUrl = baseUrl;
 
-    public void Start(string camera, bool head, bool hands)
+    public void Start(string camera, bool head, bool hands, bool face = false)
     {
-        var q = "?cam=" + Uri.EscapeDataString(camera ?? "") + "&h=" + (head ? 1 : 0) + "&m=" + (hands ? 1 : 0);
+        var q = "?cam=" + Uri.EscapeDataString(camera ?? "") + "&h=" + (head ? 1 : 0) + "&m=" + (hands ? 1 : 0) + "&f=" + (face ? 1 : 0);
         if (_host != null)
         {
             if (q != _query) { _query = q; _web?.CoreWebView2?.Navigate(_baseUrl + Page + q); }
@@ -91,6 +91,7 @@ sealed class CamTracker : IDisposable
             switch (root.GetProperty("t").GetString())
             {
                 case "vr":
+                case "fx":
                     Message?.Invoke(json);
                     break;
                 case "cams":

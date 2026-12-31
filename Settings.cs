@@ -23,7 +23,7 @@ sealed class Settings
     public bool SuiviMains { get; set; }
     public string Camera { get; set; } = "";
     public string SuiviSource { get; set; } = "cam";
-    string TrackFlags => (SuiviTete ? "t" : "") + (SuiviMains ? "m" : "");
+    string TrackFlags => (SuiviTete ? "t" : "") + (SuiviMains ? "m" : "") + (SuiviVisage && SuiviSource == "cam" && Mode != "vr" ? "f" : "");
     public int WheelRange { get; set; } = 900;
     public bool MicEnabled { get; set; } = true;
     public string? MicDeviceId { get; set; }
@@ -39,6 +39,7 @@ sealed class Settings
     public List<string> HiddenPads { get; set; } = new();
     public bool PadMinis { get; set; } = false;
     public bool TeteCalmeJeux { get; set; } = true;
+    public bool ProfilsJeuxActifs { get; set; } = true;
     public bool ClavierGlisse { get; set; } = true;
     public bool SourisLevee { get; set; } = true;
     public double TailleSouris { get; set; } = 1;
@@ -50,6 +51,35 @@ sealed class Settings
     public string Fluidite { get; set; } = "auto";
     public List<Raccourci> Raccourcis { get; set; } = new();
     public bool RaccourcisActifs { get; set; } = true;
+    public bool SuiviVisage { get; set; }
+    public bool DiscordActif { get; set; }
+    public string DiscordClientId { get; set; } = "";
+    public int DiscordMelange { get; set; }
+    public bool AmisEstrade { get; set; }
+    public bool AmisGauche { get; set; } = true;
+    public bool AmisDroite { get; set; } = true;
+    public bool TwitchActif { get; set; }
+    public string TwitchClientId { get; set; } = "";
+    public List<ReactionTwitch> TwitchReactions { get; set; } = new();
+    public bool LancersActifs { get; set; }
+    public int LancersMax { get; set; } = 10;
+    public string LancersExpression { get; set; } = "";
+    public List<LancerTwitch> Lancers { get; set; } = new()
+    {
+        new() { Evenement = "bits", Minimum = 1, Objet = "tomate" },
+        new() { Evenement = "bits", Minimum = 500, Objet = "hasard", Nombre = 8 },
+        new() { Evenement = "points", Objet = "coussin" },
+        new() { Evenement = "sub", Objet = "peluche" },
+        new() { Evenement = "gift", Objet = "peluche", Nombre = 3 },
+        new() { Evenement = "raid", Objet = "confettis", Nombre = 5 },
+    };
+    public bool ReposActif { get; set; }
+    public double ReposMinutes { get; set; } = 5;
+    public bool ReposZzz { get; set; } = true;
+    public string BrbTexte { get; set; } = "Je reviens !";
+    public string BrbScene { get; set; } = "";
+    public List<ProfilJeu> ProfilsJeux { get; set; } = new();
+    public ProfilActif? ProfilEnCours { get; set; }
 
     public bool Orbit { get; set; } = false;
     public double OrbitAz { get; set; } = 30;
@@ -82,6 +112,50 @@ sealed class Settings
         + (ScreenFps > 0 ? "" : "&slive=0") + (ClavierGlisse ? "" : "&kbs=0") + (SourisLevee ? "" : "&lift=0")
         + (Math.Abs(TailleSouris - 1) < 0.005 ? "" : FormattableString.Invariant($"&ms={Math.Round(TailleSouris, 2)}"))
         + (Decor ? $"&decor=1&dview={DecorView}&deco={Uri.EscapeDataString(DecoList)}" + $"&floor={Floor}" : "");
+
+    public interface IRegleTwitch
+    {
+        string Evenement { get; }
+        int Minimum { get; }
+        string Recompense { get; }
+    }
+
+    public sealed class LancerTwitch : IRegleTwitch
+    {
+        public string Evenement { get; set; } = "points";
+        public int Minimum { get; set; }
+        public string Recompense { get; set; } = "";
+        public string Objet { get; set; } = "tomate";
+        public int Nombre { get; set; } = 1;
+    }
+
+    public sealed class ReactionTwitch : IRegleTwitch
+    {
+        public string Evenement { get; set; } = "follow";
+        public string Element { get; set; } = "";
+        public double Duree { get; set; } = 8;
+        public int Minimum { get; set; }
+        public string Recompense { get; set; } = "";
+    }
+
+    public sealed class ProfilJeu
+    {
+        public string Jeu { get; set; } = "";
+        public string Modele { get; set; } = "";
+        public string Mode { get; set; } = "";
+        public string Scene { get; set; } = "";
+        public string Vue { get; set; } = "";
+    }
+
+    public sealed class ProfilActif
+    {
+        public string Jeu { get; set; } = "";
+        public string? Modele { get; set; }
+        public string? Mode { get; set; }
+        public string? Vue { get; set; }
+        public string? Scene { get; set; }
+        public bool SceneSaved { get; set; }
+    }
 
     public sealed class Raccourci
     {

@@ -47,6 +47,16 @@ static class GameDetector
         return captured || Fullscreen(h) || CursorClipped() ? name : null;
     }
 
+    public static string? ForegroundName()
+    {
+        var h = GetForegroundWindow();
+        if (h == IntPtr.Zero || IsIconic(h)) return null;
+        GetWindowThreadProcessId(h, out var pid);
+        if (pid == 0 || pid == Environment.ProcessId) return null;
+        var name = ProcessName(pid);
+        return name.Length > 0 ? name : null;
+    }
+
     public static string[] OpenApps() =>
         Process.GetProcesses()
             .Where(p => { try { return p.Id != Environment.ProcessId && p.MainWindowHandle != IntPtr.Zero && p.MainWindowTitle.Length > 0; } catch { return false; } })

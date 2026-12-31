@@ -19,8 +19,27 @@ export function startBoneEditor(mii, opts = {}) {
   const depthOf = b => { let d = 0; for (let p = b.parent; p && p !== root; p = p.parent) d++; return d; };
   const minDepth = Math.min(...bones.map(depthOf));
 
-  const fresh = () => ({ os: { ...(sq?.os || {}) }, demiTour: !!sq?.demiTour });
-  let data = native ? { os: Object.fromEntries(SLOTS.filter(s => byName.has(s.id)).map(s => [s.id, s.id])), demiTour: false } : fresh();
+  const fresh = () => ({ os: { ...(sq?.os || {}) }, demiTour: !!sq?.demiTour, formes: sq?.formes ? { ...sq.formes } : {} });
+  const shapeList = (() => {
+    const set = new Set();
+    root.traverse(o => { if (o.isMesh && o.morphTargetDictionary && o.morphTargetInfluences?.length) for (const n of Object.keys(o.morphTargetDictionary)) set.add(n); });
+    return [...set].sort((a, b) => a.localeCompare(b));
+  })();
+  const ROLES = [
+    ['blink', '😑 Clignement', 'les deux yeux à la fois'],
+    ['blinkL', '😉 Œil gauche', 'si le modèle ferme chaque œil à part'],
+    ['blinkR', '😉 Œil droit', 'si le modèle ferme chaque œil à part'],
+    ['aa', '👄 Bouche « a »', "s'ouvre quand vous parlez"],
+    ['oh', '👄 Bouche « o »', 'bouche ronde, en alternance'],
+    ['surprise', '😮 Surprise', 'quand un objet le touche ou qu\'il se réveille'],
+  ];
+  const activeNames = role => {
+    const list = rig.shapes?.roles?.[role] || [];
+    const names = new Set();
+    for (const b of list) for (const [n, i] of Object.entries(b.mesh.morphTargetDictionary || {})) if (i === b.index) names.add(n);
+    return [...names];
+  };
+  let data = native ? { os: Object.fromEntries(SLOTS.filter(s => byName.has(s.id)).map(s => [s.id, s.id])), demiTour: false, formes: {} } : fresh();
   let focus = SLOTS[0].id, picking = null, dirty = false, closed = false;
 
   const css = document.createElement('style');
@@ -149,14 +168,37 @@ export function startBoneEditor(mii, opts = {}) {
       ${dup.length ? `<div class="warn">⚠ Même os pour deux rôles : ${esc(dup.join(' · '))}</div>` : ''}
       ${!miss.length && !dup.length ? `<div class="ok">✓ Tous les os nécessaires sont choisis.</div>` : ''}
       ${sq?.problemes?.length ? `<div class="warn">${sq.problemes.map(esc).join('<br>')}</div>` : ''}
+      ${renderShapes()}
       <div class="row">
         <button data-a="save" class="primary" ${miss.length || dup.length ? 'disabled' : ''}>💾 Enregistrer et recharger</button>
         <button data-a="auto" title="Remettre ce que l'appli a reconnu toute seule">✨ Détection auto</button>
         ${sq?.fichier ? `<button data-a="reset" title="Supprimer le réglage enregistré (corbeille) et revenir à la détection automatique">↺ Oublier le réglage</button>` : ''}
       </div>
-      <p class="muted">${sq?.fichier ? `Réglage enregistré dans Mii\\${esc(osFileName(CFG.model))}.` : 'Os reconnus automatiquement (rien d\'enregistré pour l\'instant).'} Le Mii reste le personnage conseillé : le visage animé (bouches dessinées, clignement) ne marche que sur les Mii.</p>`;
+      <p class="muted">${sq?.fichier ? `Réglage enregistré dans Mii\\${esc(osFileName(CFG.model))}.` : 'Os reconnus automatiquement (rien d\'enregistré pour l\'instant).'}</p>`;
     for (const s of left.querySelectorAll('select[data-sel]')) s.value = data.os[s.dataset.sel] || '';
+    syncShapes();
     renderTop();
+  }
+  function renderShapes() {
+    if (!shapeList.length) return `<h3>😑 Formes du visage</h3><p class="muted">Ce modèle n'a pas de formes de visage (blendshapes) : il ne cligne pas des yeux, seule sa mâchoire ou ses os de bouche bougent quand vous parlez.</p>`;
+    const opts = shapeList.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    return `<h3>😑 Formes du visage</h3>
+      <p class="muted">Le modèle a ${shapeList.length} forme${shapeList.length > 1 ? 's' : ''} de visage (blendshapes). « Auto » reconnaît les noms VRM (blink, aa, oh…), ARKit (eyeBlinkLeft, jawOpen…), VRoid et VRChat. ▶ fait essayer la forme.</p>
+      ${ROLES.map(([id, nom, aide]) => {
+        const v = data.formes[id];
+        const auto = activeNames(id);
+        const autoTxt = v === undefined ? (auto.length ? 'Auto : ' + auto.join(', ') : 'Auto : rien trouvé') : 'Auto';
+        return `<div class="slot" data-shape-row="${id}">
+          <span class="n" title="${esc(aide)}">${esc(nom)}</span>
+          <select data-shape="${id}"><option value="*">${esc(autoTxt)}</option><option value="">— aucune —</option>${opts}</select>
+          <button data-try="${id}" title="Essayer">▶</button></div>`;
+      }).join('')}`;
+  }
+  function syncShapes() {
+    for (const s of left.querySelectorAll('select[data-shape]')) {
+      const v = data.formes[s.dataset.shape];
+      s.value = v === undefined ? '*' : Array.isArray(v) ? (v[0] ?? '') : v;
+    }
   }
   function renderTop() {
     top.innerHTML = `${opts.seul ? pageTabs('perso') : ''}
@@ -167,11 +209,22 @@ export function startBoneEditor(mii, opts = {}) {
   const setStatus = t => { const s = top.querySelector('[data-st]'); if (s) s.textContent = t; };
 
   left.addEventListener('change', e => {
+    const sh = e.target.closest('select[data-shape]');
+    if (sh) {
+      if (sh.value === '*') delete data.formes[sh.dataset.shape]; else data.formes[sh.dataset.shape] = sh.value;
+      dirty = true;
+      rig.rebuildShapes?.(Object.keys(data.formes).length ? data.formes : null);
+      rig.shapePreview = { role: sh.dataset.shape, until: performance.now() + 1500 };
+      setStatus('Forme essayée : enregistrez pour la garder.');
+      return;
+    }
     const s = e.target.closest('select[data-sel]');
     if (s) { data.os[s.dataset.sel] = s.value; focus = s.dataset.sel; dirty = true; render(); return; }
     if (e.target.matches('[data-flip]')) { data.demiTour = e.target.checked; dirty = true; setStatus('Le demi-tour s\'appliquera après l\'enregistrement.'); }
   });
   left.addEventListener('click', e => {
+    const tr = e.target.closest('[data-try]');
+    if (tr) { rig.shapePreview = { role: tr.dataset.try, until: performance.now() + 1500 }; return; }
     const p = e.target.closest('[data-pick]');
     if (p) { picking = picking === p.dataset.pick ? null : p.dataset.pick; focus = p.dataset.pick; document.body.classList.toggle('os-pick', !!picking); render(); setStatus(picking ? 'Cliquez sur le modèle…' : ''); return; }
     const a = e.target.closest('[data-a]')?.dataset.a;
@@ -194,9 +247,11 @@ export function startBoneEditor(mii, opts = {}) {
     if (a === 'save') {
       const os = {};
       for (const s of SLOTS) os[s.id] = data.os[s.id] || '';
-      send({ data: { format: 'sullys-mii-bongo-squelette', version: 1, modele: CFG.model, demiTour: !!data.demiTour, os } });
+      const formes = Object.keys(data.formes).length ? { ...data.formes } : undefined;
+      send({ data: { format: 'sullys-mii-bongo-squelette', version: 1, modele: CFG.model, demiTour: !!data.demiTour, os, formes } });
     } else if (a === 'auto') {
-      data = { os: { ...(sq?.auto?.os || {}) }, demiTour: !!sq?.auto?.demiTour };
+      data = { os: { ...(sq?.auto?.os || {}) }, demiTour: !!sq?.auto?.demiTour, formes: {} };
+      rig.rebuildShapes?.(null);
       dirty = true;
       render();
       setStatus('Détection auto remise : enregistrez pour l\'appliquer.');
@@ -271,6 +326,7 @@ export function startBoneEditor(mii, opts = {}) {
   function close() {
     if (dirty && !confirm('Fermer sans enregistrer les changements du squelette ?')) return;
     closed = true;
+    if (dirty) rig.rebuildShapes?.(sq?.formes || null);
     canvas.removeEventListener('pointerdown', onDown, true);
     document.body.classList.remove('os-pick');
     scene.remove(markers);

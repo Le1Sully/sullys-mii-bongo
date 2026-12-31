@@ -14,6 +14,7 @@ sealed class SettingsForm : Form
     readonly bool _hideOnClose;
     string? _pending;
     bool _ready;
+    public bool Ready => _ready;
 
     public SettingsForm(string url, Icon icon, string? title = null, Size? size = null, bool hideOnClose = true)
     {

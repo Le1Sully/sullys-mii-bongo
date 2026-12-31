@@ -5,6 +5,8 @@ import { UPPER, LEGS, osFileName, detectBones, applyBones, headBoxOf } from './s
 import { Jiggle, meshesOf, findMesh } from './physics.js';
 import { mergeGeometries } from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildController, makeControls, PAD_WIDTH } from './pad-profile.js';
+import { createThrower } from './lancers.js';
+import { createFriends } from './amis.js';
 import { disposeObject, setRenderer as setObjectsRenderer, normalizeScene, makeMaterial, boxGeo, getTexture, makeObject, SHAPES } from './scene-objects.js';
 
 const params = new URLSearchParams(location.search);
@@ -57,6 +59,7 @@ const CFG = {
   minis: params.get('minis') === '1',
   trackHead: (params.get('track') || '').includes('t'),
   trackHands: (params.get('track') || '').includes('m'),
+  trackFace: (params.get('track') || '').includes('f'),
   kbSlide: params.get('kbs') !== '0',
   mouseLift: params.get('lift') !== '0',
   mouseSize: THREE.MathUtils.clamp(+params.get('ms') || 1, 0.6, 3),
@@ -364,9 +367,11 @@ const state = {
             rx: 8.25, rrow: 3, rcx: 8.25, rcrow: 3, rlast: -10 },
   click: { L: 0, R: 0, M: 0 },
   bounce: 0, bounceVel: 0, wheel: 0, mic: 0, micAt: 0,
+  fx: { b: [0, 0], j: 0, o: 0, at: 0 },
   vr: { at: 0 }, vrRecenter: false, vrOk: null,
   drv: { a: 0, g: 0, b: 0, c: 0, gear: 0, pl: 0, pr: 0, at: 0 }, drvOk: null,
   pad: { b: 0, lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, at: 0 }, padOk: null,
+  rest: { n: 0, brb: false, zzz: true, txt: '' },
 };
 
 const face = { ready: false, mat: null, tex: null, levels: 1, eyes: 0, mouth: 0, talk: 0, nextBlink: 2, blinkUntil: 0, doubleAt: 0 };
@@ -402,7 +407,7 @@ async function loadModel() {
     const auto = detectBones(root);
     const os = { ...auto.os, ...(osFile?.os || {}) };
     const demiTour = osFile && 'demiTour' in osFile ? !!osFile.demiTour : auto.demiTour;
-    rig.squelette = { os, demiTour, auto, fichier: !!osFile, problemes: applyBones(root, os) };
+    rig.squelette = { os, demiTour, auto, fichier: !!osFile, problemes: applyBones(root, os), formes: osFile?.formes && typeof osFile.formes === 'object' ? osFile.formes : null };
     const inner = root;
     root = new THREE.Group();
     root.name = 'Personnage';
@@ -483,6 +488,11 @@ async function loadModel() {
     if (hb) rig.headBox = faceBox = hb;
   }
   rig.mouths = rig.custom ? setupMouths() : null;
+  rig.shapes = rig.custom ? setupShapes(root, rig.squelette?.formes, gltf.vrm) : null;
+  rig.rebuildShapes = formes => {
+    if (rig.shapes) for (const [mesh, set] of rig.shapes.used) for (const i of set) mesh.morphTargetInfluences[i] = 0;
+    rig.shapes = rig.custom ? setupShapes(root, formes, gltf.vrm) : null;
+  };
   const eyeWorld = faceBox
     ? rig.headBox
       ? V((faceBox.min.x + faceBox.max.x) / 2, faceBox.min.y + (faceBox.max.y - faceBox.min.y) * 0.58, faceBox.max.z - (faceBox.max.y - faceBox.min.y) * 0.08)
@@ -567,6 +577,7 @@ async function loadModel() {
   if (!CFG.perso) loadCharacter();
 
   frameCamera();
+  if (friendsEvent) friends?.set(friendsEvent);
   try {
     rig.root.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'emissiveMap']) if (m?.[k]) renderer.initTexture(m[k]); });
     await renderer.compileAsync(scene, viewCam);
@@ -739,20 +750,31 @@ function applyTable(t) {
   const T = rig.table; if (!T) return;
   t = { tex: 'uni', color: '#c98a4b', texScale: 1, legColor: '#8a5a2b', padColor: '#6a2a8a', width: 1, depth: 1, hidden: false, ...(t || {}) };
   const us = rig.sceneUnit;
-  const w = T.deskW * t.width, d = T.deskD * t.depth;
-  const key = JSON.stringify([t.tex, t.color, t.texScale, t.width, t.depth]);
+  const extL = T.extL || 0, extR = T.extR || 0, d = T.deskD * t.depth;
+  const w = T.deskW * t.width + extL + extR;
+  T.last = t; T.baseW = T.deskW * t.width; T.d = d;
+  const matKey = JSON.stringify([t.tex, t.color, t.texScale]);
+  const key = JSON.stringify([matKey, t.width, t.depth, extL, extR]);
   if (T.key !== key) {
     T.key = key;
     T.desk.geometry.dispose();
     const tile = (t.texScale || 1) * 0.6;
-    T.desk.geometry = boxGeo(w / us, T.thick / us, d / us, tile).scale(us, us, us);
+    T.desk.geometry = boxGeo(w / us, T.thick / us, d / us, tile);
+    if (extL) {
+      const uv = T.desk.geometry.attributes.uv, off = extL / us / tile;
+      for (let i = 8; i < 20; i++) uv.setX(i, uv.getX(i) - off);
+    }
+    T.desk.geometry.scale(us, us, us);
     T.baseMat ||= T.desk.material;
-    if (T.desk.material !== T.baseMat) T.desk.material.dispose();
-    T.desk.material = t.tex === 'uni' && t.texScale === 1 ? (T.baseMat.color.set(t.color), T.baseMat) : makeMaterial({ tex: t.tex, color: t.color, texScale: t.texScale });
-    T.desk.position.set(0, T.deskY - T.thick, T.back + d / 2);
+    if (T.matKey !== matKey) {
+      T.matKey = matKey;
+      if (T.desk.material !== T.baseMat) T.desk.material.dispose();
+      T.desk.material = t.tex === 'uni' && t.texScale === 1 ? (T.baseMat.color.set(t.color), T.baseMat) : makeMaterial({ tex: t.tex, color: t.color, texScale: t.texScale });
+    }
+    T.desk.position.set((extR - extL) / 2, T.deskY - T.thick, T.back + d / 2);
     for (const leg of T.legs) {
       const [sx, sz] = leg.userData.corner;
-      leg.position.x = sx * (w / 2 - T.leg);
+      leg.position.x = T.desk.position.x + sx * (w / 2 - T.leg);
       leg.position.z = T.desk.position.z + sz * (d / 2 - T.leg);
     }
   }
@@ -2333,7 +2355,7 @@ function handOnMouse(p, now) {
 function applyTracking(dt) {
   if (VR || rig.minis || !(CFG.trackHead || CFG.trackHands) || !rig.arms?.L) return;
   const d = state.vr;
-  const live = !!d.h && performance.now() - d.at < 500;
+  const live = !!d.h && performance.now() - d.at < 500 && !state.rest.n;
   trk.w = damp(trk.w, live ? 1 : 0, 6, dt);
   if (!live) { trk.hw.L = damp(trk.hw.L, 0, 6, dt); trk.hw.R = damp(trk.hw.R, 0, 6, dt); }
   if (trk.w < 0.003 && trk.hw.L < 0.003 && trk.hw.R < 0.003) return;
@@ -2356,8 +2378,7 @@ function applyTracking(dt) {
   }
   if (CFG.trackHead && trk.w > 0.003) {
     const target = rootQ.clone().multiply(trk.headQ).multiply(rootInv);
-    const cur = rig.bones.Head.getWorldQuaternion(new THREE.Quaternion());
-    rotateWorld(rig.bones.Head, cur.slerp(target, trk.w));
+    rotateWorld(rig.bones.Head, new THREE.Quaternion().slerp(target, trk.w));
   }
   if (!CFG.trackHands) return;
   const shL = worldPos(rig.arms.L.upper), shR = worldPos(rig.arms.R.upper);
@@ -2517,6 +2538,78 @@ function setupMouths() {
   return list.length ? list : null;
 }
 
+const SHAPE_ROLES = ['blink', 'blinkL', 'blinkR', 'aa', 'oh', 'surprise'];
+const SHAPE_NAMES = {
+  blink: ['blink', 'blinks', 'eyeblink', 'eyesblink', 'blinkboth', 'eyesclosed', 'eyeclosed', 'eyeclose', 'eyesclose', 'closeeyes', 'fcleyeclose', 'vrcblink', 'blinkeyes'],
+  blinkL: ['blinkl', 'blinkleft', 'leftblink', 'eyeblinkleft', 'eyeblinkl', 'fcleyeclosel', 'winkl', 'winkleft', 'eyeclosel', 'eyecloseleft', 'eyeclosedleft', 'lefteyeclose', 'vrcblinkleft'],
+  blinkR: ['blinkr', 'blinkright', 'rightblink', 'eyeblinkright', 'eyeblinkr', 'fcleyecloser', 'winkr', 'winkright', 'eyecloser', 'eyecloseright', 'eyeclosedright', 'righteyeclose', 'vrcblinkright'],
+  aa: ['aa', 'a', 'vaa', 'vrcvaa', 'fclmtha', 'mtha', 'mouthopen', 'mouthaa', 'mouthwide', 'jawopen', 'openmouth', 'mouthopenwide'],
+  oh: ['oh', 'o', 'voh', 'vou', 'vrcvoh', 'fclmtho', 'mtho', 'mouthfunnel', 'mouthoh', 'mouthpucker', 'ou', 'u', 'vrcvou', 'fclmthu'],
+  surprise: ['surprised', 'surprise', 'fclallsurprised', 'facesurprised', 'shocked', 'fcleyesurprised', 'eyessurprised', 'eyewide', 'eyeswide'],
+};
+const VRM_NAMES = { blink: ['blink'], blinkL: ['blinkLeft', 'blink_l', 'Blink_L'], blinkR: ['blinkRight', 'blink_r', 'Blink_R'], aa: ['aa', 'a', 'A'], oh: ['oh', 'o', 'O', 'ou', 'u'], surprise: ['surprised', 'Surprised', 'surprise', 'Surprise'] };
+const shapeKey = n => String(n).replace(/^.*[.:|]/, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+function morphMeshes(root) {
+  const list = [];
+  root.traverse(o => { if (o.isMesh && o.morphTargetDictionary && o.morphTargetInfluences?.length) list.push(o); });
+  return list;
+}
+
+function setupShapes(root, formes, vrm) {
+  const meshes = morphMeshes(root);
+  if (!meshes.length) return null;
+  const byName = names => {
+    const out = [];
+    for (const mesh of meshes) for (const [n, index] of Object.entries(mesh.morphTargetDictionary))
+      if (names.includes(n)) out.push({ mesh, index, weight: 1 });
+    return out;
+  };
+  const byKey = keys => {
+    for (const k of keys) {
+      const out = [];
+      for (const mesh of meshes) for (const [n, index] of Object.entries(mesh.morphTargetDictionary))
+        if (shapeKey(n) === k) out.push({ mesh, index, weight: 1 });
+      if (out.length) return out;
+    }
+    return [];
+  };
+  const roles = {}, how = {};
+  for (const r of SHAPE_ROLES) {
+    const chosen = formes?.[r];
+    if (Array.isArray(chosen) || typeof chosen === 'string') {
+      const names = (Array.isArray(chosen) ? chosen : [chosen]).filter(Boolean).map(String);
+      roles[r] = byName(names);
+      how[r] = 'choisi';
+      continue;
+    }
+    const fromVrm = vrm ? VRM_NAMES[r].flatMap(n => vrm[n] || []) : [];
+    roles[r] = fromVrm.length ? fromVrm : byKey(SHAPE_NAMES[r]);
+    how[r] = fromVrm.length ? 'vrm' : 'auto';
+  }
+  const used = new Map();
+  for (const r of SHAPE_ROLES) for (const b of roles[r]) {
+    if (!used.has(b.mesh)) used.set(b.mesh, new Set());
+    used.get(b.mesh).add(b.index);
+  }
+  if (!used.size) return { roles, how, used, none: true };
+  return { roles, how, used };
+}
+
+function updateShapes(w) {
+  const sh = rig.shapes;
+  if (!sh || sh.none) return;
+  for (const [mesh, set] of sh.used) for (const i of set) mesh.morphTargetInfluences[i] = 0;
+  for (const r of SHAPE_ROLES) {
+    const k = w[r] || 0;
+    if (k < 1e-3) continue;
+    for (const b of sh.roles[r]) {
+      const inf = b.mesh.morphTargetInfluences;
+      inf[b.index] = Math.min(1, Math.max(inf[b.index], k * b.weight));
+    }
+  }
+}
+
 function updateJaw() {
   const j = rig.jaw, m = rig.mouths;
   if (!j && !m) return;
@@ -2528,10 +2621,52 @@ function updateJaw() {
   }
 }
 
+const step = (v, a, b) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
+
 function updateFace(t, dt) {
-  if (performance.now() - state.micAt > 250) state.mic = 0;
-  face.talk = damp(face.talk, state.mic, state.mic > face.talk ? 30 : 12, dt);
+  const now = performance.now();
+  if (now - state.micAt > 250) state.mic = 0;
+  const fx = CFG.trackFace && now - state.fx.at < 600 && !state.rest.n ? state.fx : null;
+  const camTalk = fx ? step(fx.j, 0.05, 0.4) : 0;
+  const shock = now < kick.until ? 1 : 0;
+  const ownShape = !!rig.shapes?.roles?.surprise?.length;
+  const shockExpr = shock ? surpriseExpression() : null;
+  const gasp = shock && !ownShape && !shockExpr && now < kick.until - 500 ? 0.9 : 0;
+  const asleep = !shock && rest.s > 0.5;
+  const talkTarget = asleep ? 0 : Math.max(state.mic, camTalk, gasp);
+  face.shock = damp(face.shock || 0, shock, shock ? 30 : 8, dt);
+  face.talk = damp(face.talk, talkTarget, talkTarget > face.talk ? 30 : 12, dt);
   updateJaw();
+
+  if (CFG.blink && !fx) {
+    if (t > face.nextBlink) {
+      face.blinkUntil = t + (state.rest.n ? 0.4 : 0.11);
+      face.nextBlink = t + 2.2 + Math.random() * 4;
+      if (Math.random() < 0.18) face.doubleAt = t + 0.24;
+    }
+    if (face.doubleAt && t > face.doubleAt) { face.blinkUntil = t + 0.1; face.doubleAt = 0; }
+  }
+  const [eyeA, eyeB] = fx ? (CFG.mirror ? [fx.b[0], fx.b[1]] : [fx.b[1], fx.b[0]]) : [0, 0];
+  const randomBlink = asleep || (!fx && !shock && t < face.blinkUntil) ? 1 : 0;
+  face.eyeL = damp(face.eyeL || 0, fx ? step(eyeA, 0.2, 0.55) : randomBlink, 40, dt);
+  face.eyeR = damp(face.eyeR || 0, fx ? step(eyeB, 0.2, 0.55) : randomBlink, 40, dt);
+
+  if (rig.shapes && !rig.shapes.none) {
+    const sh = rig.shapes.roles;
+    const both = sh.blink.length > 0 && (rig.shapes.how.blink === 'choisi' || !(sh.blinkL.length && sh.blinkR.length));
+    const k = step(face.talk, 0.04, 0.55);
+    const round = fx ? step(fx.o, 0.2, 0.6) : 0.3 * (0.5 + 0.5 * Math.sin(t * 7.3));
+    const w = {
+      blink: both ? Math.max(face.eyeL, face.eyeR) : 0,
+      blinkL: both ? 0 : face.eyeL, blinkR: both ? 0 : face.eyeR,
+      aa: k * (sh.oh.length ? 1 - 0.5 * round : 1),
+      oh: k * round,
+      surprise: face.shock,
+    };
+    const pv = rig.shapePreview;
+    if (pv && now < pv.until) w[pv.role] = 0.5 - 0.5 * Math.cos((pv.until - now) / 1000 * Math.PI * 2);
+    updateShapes(w);
+  }
   if (!face.ready) return;
 
   let mouth = 0;
@@ -2540,20 +2675,14 @@ function updateFace(t, dt) {
     mouth = Math.min(face.levels - 1, mouth);
   }
 
-  if (CFG.blink) {
-    if (t > face.nextBlink) {
-      face.blinkUntil = t + 0.11;
-      face.nextBlink = t + 2.2 + Math.random() * 4;
-      if (Math.random() < 0.18) face.doubleAt = t + 0.24;
-    }
-    if (face.doubleAt && t > face.doubleAt) { face.blinkUntil = t + 0.1; face.doubleAt = 0; }
-  }
-  const blinking = t < face.blinkUntil && face.blink;
+  const blinking = (fx ? Math.max(face.eyeL, face.eyeR) > 0.5 : randomBlink) && face.blink;
 
   let ex = null, mx = null;
   const consider = e => { if (!e?.img) return; if (e.zone !== 'bouche') ex = e; if (e.zone !== 'yeux') mx = e; };
   for (const id of char.order) if (charOn(id)) consider(char.expr.get(id));
   if (char.preview) consider(char.expr.get(char.preview));
+  if (asleep && face.blink) ex = null;
+  if (shockExpr) consider(shockExpr);
   const talking = mouth > 0 && !(mx && mx.parler === false);
   const eyesImg = ex ? ex.img : blinking ? face.blink : null;
   const mouthImg = talking ? face.mouths[mouth] : mx ? mx.img : null;
@@ -2811,6 +2940,162 @@ function currentAnim(now) {
 }
 
 function playAnim(id) { if (char.anims.has(id)) char.once.set(id, performance.now()); }
+
+const kick = { p: V(), v: V(), until: 0, expr: '' };
+const rest = { w: 0, s: 0, zs: [], nextZ: 0 };
+const SURPRISE = /surpri|choqu|étonn|etonn|aïe|ouch|wow|shock/i;
+function surpriseExpression() {
+  if (kick.expr === 'aucune') return null;
+  const it = kick.expr ? char.items.find(i => i.id === kick.expr) : char.items.find(i => i.type === 'expression' && SURPRISE.test(i.nom || ''));
+  const e = it && char.expr.get(it.id);
+  return e?.img ? e : null;
+}
+function hitCharacter(h) {
+  const now = lastActivity = performance.now();
+  const k = h.mini ? (h.mini.kick ||= { p: V(), v: V() }) : kick;
+  k.v.addScaledVector(h.dir, (h.mini ? 8 : h.where === 'corps' ? 6 : 8) * h.force).clampLength(0, 11);
+  kick.expr = h.expr || '';
+  kick.until = now + 950;
+}
+function springKick(k, dt) {
+  k.v.addScaledVector(k.p, -170 * dt).multiplyScalar(Math.exp(-11 * dt));
+  k.p.addScaledVector(k.v, dt).clampLength(0, 0.7);
+  return k.p.length();
+}
+const thrower = CFG.editor || CFG.perso ? null : createThrower({
+  scene, rig, renderer, cloneSkinned, camera: () => viewCam, height: sceneH, onHit: hitCharacter,
+  bounds() {
+    if (rig.minis) return { planes: [], bottom: rig.modelBox.min.y - rig.minis.h };
+    const planes = [], desk = rig.table?.desk;
+    if (desk?.visible) { const box = new THREE.Box3().setFromObject(desk); planes.push({ y: box.max.y, box }); }
+    planes.push({ y: 0 });
+    return { planes, bottom: CFG.view === 'bust' && !CFG.decor && !orbit.on && rig.focusBottom > 0 ? rig.focusBottom : -0.5 };
+  },
+});
+
+const friends = CFG.editor || CFG.perso || !KEYBOARD || CINEMA ? null : createFriends({
+  scene, rig, camera: () => viewCam, tableChanged: () => applyTable(rig.table.last), reframe: () => frameCamera(), arrived: () => shadowBurst(2500),
+});
+let friendsEvent = null;
+
+function setRest(ev) {
+  const R = state.rest, was = R.n;
+  Object.assign(R, { n: +ev.n || 0, brb: !!ev.brb, zzz: ev.zzz !== false, txt: String(ev.txt ?? '').slice(0, 60) });
+  if (CFG.editor || CFG.perso) { Object.assign(R, { n: 0, brb: false }); return; }
+  if (R.brb) {
+    for (const h of Object.values(state.hands)) h.held = 0;
+    for (const e of state.typing.heldKeys.values()) if (e.k) e.k.held = 0;
+    state.typing.heldKeys.clear();
+    Object.assign(state.click, { L: 0, R: 0, M: 0 });
+    Object.assign(state.pad, { b: 0, lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0 });
+  }
+  if (was === 2 && !R.n) {
+    const now = lastActivity = performance.now();
+    state.bounceVel += 5;
+    const back = V(0, 0, -1);
+    if (rig.minis) for (const m of rig.minis.list) (m.kick ||= { p: V(), v: V() }).v.addScaledVector(back, 4);
+    else kick.v.addScaledVector(back, 4);
+    kick.expr = '';
+    kick.until = now + 750;
+  }
+  const el = document.getElementById('brb');
+  if (el) { if (R.brb && R.txt) el.textContent = R.txt; el.classList.toggle('on', R.brb && !!R.txt); }
+}
+
+let zTextures = null;
+function updateZzz(now, dt) {
+  const on = rest.s > 0.6 && state.rest.zzz && state.rest.n === 2 && now > kick.until;
+  if (on && now > rest.nextZ) {
+    rest.nextZ = now + 1150;
+    zTextures ||= ['Z', 'z'].map(ch => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      g.font = '900 104px "Segoe UI", sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 16; g.lineJoin = 'round';
+      g.strokeStyle = '#1d2a55'; g.strokeText(ch, 64, 66);
+      g.fillStyle = '#e6edff'; g.fillText(ch, 64, 66);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    });
+    const list = rig.minis?.list, mini = list?.[rest.zs.length % list.length];
+    const H = mini ? rig.minis.h : sceneH(), r = mini ? H * 0.26 : THREE.MathUtils.clamp((rig.headTop || 0.18) * H, H * 0.07, H * 0.26);
+    const a = rig.anchors?.tete;
+    const at = mini ? mini.holder.position.clone().add(V(0, H * 0.7, 0)) : a ? a.bone.localToWorld(a.local.clone()) : worldPos(rig.bones.Head);
+    const right = V().setFromMatrixColumn(viewCam.matrixWorld, 0);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTextures[rest.zs.length % 2], transparent: true, depthWrite: false, depthTest: false }));
+    s.renderOrder = 11;
+    s.position.copy(at).addScaledVector(right, r * 0.95).add(V(0, r * 0.1, 0));
+    scene.add(s);
+    rest.zs.push({ s, r: mini ? H * 0.5 : Math.max(r, H * 0.13), right, life: 0 });
+  }
+  for (let i = rest.zs.length - 1; i >= 0; i--) {
+    const z = rest.zs[i];
+    z.life += dt * (on ? 1 : 3);
+    const k = z.life / 2.6;
+    if (k >= 1) { scene.remove(z.s); z.s.material.dispose(); rest.zs.splice(i, 1); continue; }
+    z.s.position.y += z.r * 0.42 * dt;
+    z.s.position.addScaledVector(z.right, (0.14 + Math.sin(z.life * 3.2) * 0.3) * z.r * dt);
+    z.s.scale.setScalar(z.r * (0.32 + 0.42 * k));
+    z.s.material.opacity = Math.min(1, k * 6, (1 - k) * 3);
+    z.s.material.rotation = Math.sin(z.life * 2.4) * 0.16;
+  }
+}
+
+function updateReactions(t, now, dt) {
+  const n = state.rest.n;
+  rest.w = damp(rest.w, n ? 1 : 0, n ? 1.6 : 9, dt);
+  rest.s = damp(rest.s, n === 2 ? 1 : 0, n === 2 ? 1.1 : 11, dt);
+  updateZzz(now, dt);
+  const calm = now < kick.until ? 0.45 : 1;
+  rest.calm = damp(rest.calm ?? 1, calm, 8, dt);
+  if (rig.minis) {
+    const s = rest.s * rest.calm, w = rest.w * rest.calm;
+    for (const m of rig.minis.list) {
+      if (w > 0.003 && m.bones.Head) {
+        const q = m.holder.quaternion, ax = AX.clone().applyQuaternion(q).normalize();
+        rotateWorld(m.bones.Head, qAxis(ax, 0.1 * w + 0.5 * s + Math.sin(t * 1.4 + m.phase) * 0.04 * s));
+      }
+      if (!m.kick) continue;
+      const a = springKick(m.kick, dt);
+      if (a > 1e-3) m.holder.quaternion.premultiply(qAxis(V().crossVectors(AY, m.kick.p).normalize(), a));
+    }
+    return;
+  }
+  const a = springKick(kick, dt), hit = a > 1e-3;
+  const w = rest.w * (1 - anim.w) * rest.calm, s = rest.s * (1 - anim.w) * rest.calm;
+  if (!hit && w < 0.003) return;
+  const ends = { L: worldPos(rig.arms.L.end), R: worldPos(rig.arms.R.end) };
+  const rootQ = rig.root.getWorldQuaternion(new THREE.Quaternion()), rootInv = rootQ.clone().invert();
+  const inRoot = q => rootQ.clone().multiply(q).multiply(rootInv);
+  const breath = Math.sin(t * 1.5) * 0.022;
+  if (w >= 0.003) {
+    rotateWorld(rig.bones.Spine_1, inRoot(qAxis(AX, (rig.cinema ? 0 : 0.05 * w + 0.09 * s) + breath * s)));
+    const head = rig.bones.Head;
+    const calmQ = head.parent.getWorldQuaternion(new THREE.Quaternion()).multiply(rig.rest.get(head))
+      .premultiply(inRoot(qAxis(AX, 0.06 * w + 0.24 * s + breath * 1.4 * s).multiply(qAxis(AZ, 0.13 * s))));
+    const headQ = head.getWorldQuaternion(new THREE.Quaternion());
+    rotateWorld(head, headQ.clone().slerp(calmQ, w).multiply(headQ.invert()));
+  }
+  if (hit) {
+    const axis = V().crossVectors(AY, kick.p).normalize();
+    rotateWorld(rig.bones.Spine_1, qAxis(axis, a * 0.4));
+    rotateWorld(rig.bones.Head, qAxis(axis, a * 0.85));
+  }
+  const u = rig.unit;
+  for (const side of ['L', 'R']) {
+    const arm = rig.arms[side], end = ends[side];
+    if (VR) end.lerp(worldPos(arm.upper).add(V((side === 'L' ? -1 : 1) * u * 0.2, -u * 0.93, u * 0.12)), w);
+    else if (KEYBOARD) { if (side === (PHYSICAL ? 'R' : 'L')) end.y -= u * 0.2 * w; }
+    else if (arm.hit && !PAD && !WHEEL) end.lerp(arm.hit, w);
+    solveIK(arm, end);
+    if (VR) {
+      const name = rig.vr.left === arm ? 'left' : 'right', ctrl = rig.vr.ctrl[name];
+      if (ctrl) placeController(ctrl, arm, ctrl.quaternion.clone().slerp(qAxis(AX, 0.9), w), 0);
+    }
+  }
+}
 
 function updateAnim(now, dt) {
   if (VR || rig.minis || !rig.arms?.L) return;
@@ -3395,6 +3680,7 @@ function frameDecorCamera() {
   const boxes = [rig.modelBox.clone()];
   for (const p of rig.props) boxes.push(new THREE.Box3().setFromObject(p));
   for (const d of rig.decor) if (!(view.close && d.userData.floor)) boxes.push(new THREE.Box3().setFromObject(d));
+  friends?.expand(boxes[0], true);
   const box = new THREE.Box3();
   for (const b of boxes) box.union(b);
   const center = box.getCenter(new THREE.Vector3());
@@ -3430,6 +3716,7 @@ function frameCamera() {
   if (CFG.view !== 'full') { box.min.y = rig.focusBottom; box.max.y = rig.modelBox.max.y; }
   box.min.x = Math.max(box.min.x, rig.modelBox.min.x - rig.unit * 0.3);
   box.max.x = Math.min(box.max.x, rig.modelBox.max.x + rig.unit * 0.3);
+  friends?.expand(box, orbit.on);
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
 
@@ -3499,7 +3786,8 @@ function typeKey(x, row) {
 }
 
 let lastActivity = 0;
-const PASSIVE_EVENTS = new Set(['cfg', 'pads', 'drvs', 'vrs', 'scene', 'perso', 'persoOn', 'vrc', 'game', 'cap']);
+const BRB_IGNORED = new Set(['kd', 'md', 'mm', 'me', 'mr', 'wh', 'mic', 'fx', 'pad', 'drv', 'vr']);
+const PASSIVE_EVENTS = new Set(['repos', 'amis', 'amiParle', 'cfg', 'pads', 'drvs', 'vrs', 'scene', 'perso', 'persoOn', 'vrc', 'game', 'cap']);
 const REL_GAIN = 0.5, REL_RETURN = 1.2, EDGE_GAIN = 0.7, PAD_EASE = 0.5, LIFT_OVER = 0.04, LIFT_TO = 0.12, LIFT_MS = 420;
 const clampPad = v => THREE.MathUtils.clamp(v, -0.5, 0.5);
 function cursorOffset() {
@@ -3551,6 +3839,7 @@ function startRel() {
 }
 function nudgePush(d, v) { return THREE.MathUtils.clamp(v + THREE.MathUtils.clamp(d * 0.3, -0.03, 0.03), -0.07, 0.07); }
 function onEvent(ev) {
+  if (state.rest.brb && BRB_IGNORED.has(ev.t)) return;
   if (!PASSIVE_EVENTS.has(ev.t)) lastActivity = performance.now();
   if (state.lift && performance.now() - state.lift.t0 >= LIFT_MS) finishLift();
   switch (ev.t) {
@@ -3629,6 +3918,7 @@ function onEvent(ev) {
       if (rig.mouse?.userData.wheel) rig.mouse.userData.wheel.rotation.x -= ev.d * 0.5;
       break;
     case 'mic': state.mic = ev.v; state.micAt = performance.now(); break;
+    case 'fx': if (Array.isArray(ev.b)) Object.assign(state.fx, { b: [+ev.b[0] || 0, +ev.b[1] || 0], j: +ev.j || 0, o: +ev.o || 0, at: performance.now() }); break;
     case 'vr': Object.assign(state.vr, { h: ev.h, l: ev.l, r: ev.r, tl: ev.tl, tr: ev.tr, cam: !!ev.cam, at: performance.now() }); break;
     case 'vrc': state.vrRecenter = true; status('VR recentrée'); break;
     case 'cfg':
@@ -3659,6 +3949,10 @@ function onEvent(ev) {
       if (!CFG.perso && !CFG.editor) location.reload();
       break;
     case 'anim': playAnim(ev.id); break;
+    case 'lancer': if (rig.arms.L) thrower?.request(ev); break;
+    case 'amis': friendsEvent = ev; if (rig.table) friends?.set(ev); break;
+    case 'amiParle': friends?.talk(ev); break;
+    case 'repos': setRest(ev); break;
     case 'scene':
       if (!CFG.editor) loadUserScene();
       break;
@@ -3704,10 +3998,20 @@ setInterval(() => {
   }));
 }, 5000);
 
+let obsScene = null;
+function sendObsScene() {
+  if (obsScene === null || !wsConnected) return;
+  try { perfSocket?.send(JSON.stringify({ t: 'obs', scene: String(obsScene).slice(0, 200) })); } catch { }
+}
+if (window.obsstudio && !CFG.editor && !CFG.perso) {
+  const seen = s => { const name = typeof s === 'string' ? s : s?.name; if (name) { obsScene = name; sendObsScene(); } };
+  addEventListener('obsSceneChanged', e => seen(e.detail));
+  try { window.obsstudio.getCurrentScene?.(seen); } catch { }
+}
 function connect() {
   let ws;
   try { ws = new WebSocket(`ws://${location.host}/ws`); } catch { return setTimeout(connect, 2000); }
-  ws.onopen = () => { wsConnected = true; perfSocket = ws; status('Connecté aux entrées clavier/souris'); };
+  ws.onopen = () => { wsConnected = true; perfSocket = ws; status('Connecté aux entrées clavier/souris'); sendObsScene(); };
   ws.binaryType = 'arraybuffer';
   ws.onmessage = e => {
     if (typeof e.data !== 'string') { onScreenFrame(e.data); return; }
@@ -3977,7 +4281,9 @@ function animate() {
       lookAtMouseScreen(dt);
       applyTracking(dt);
       updateAnim(now, dt);
+      updateReactions(t, now, dt);
       updateFace(t, dt);
+      if (thrower?.update(now, dt)) lastActivity = now;
       updateNotes(dt);
       updateAttachments();
       updateAnimObjects(now);
@@ -4023,7 +4329,10 @@ function animate() {
     lookAtMouseScreen(dt);
     applyTracking(dt);
     updateAnim(now, dt);
+    updateReactions(t, now, dt);
     updateFace(t, dt);
+    if (thrower?.update(now, dt)) lastActivity = now;
+    if (friends?.update(t, dt)) lastActivity = now;
   }
 
   updateNotes(dt);
@@ -4122,7 +4431,7 @@ loadModel()
 animate();
 
 window.mii = { THREE, scene, camera, orthoCam, rig, state, face, onEvent, CFG, onScreenFrame, renderer, frameCamera, loadUserScene, applyBase, screenMaterial, sceneScreenCtx, refreshScreenTargets, userScreens,
-  char, applyCharacter, setCharacterOn, loadCharacter, playAnim, normalizeAnim, sampleAnim, jiggle, physTargets, sceneH, currentAnim, animAnchorKey,
+  thrower, friends, kick, rest, char, applyCharacter, setCharacterOn, loadCharacter, playAnim, normalizeAnim, sampleAnim, jiggle, physTargets, sceneH, currentAnim, animAnchorKey,
   reloadExpressions() {
     char.rev = Date.now();
     for (const e of char.expr.values()) e.src = null;

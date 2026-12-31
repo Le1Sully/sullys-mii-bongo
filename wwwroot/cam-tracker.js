@@ -2,7 +2,8 @@ import { FilesetResolver, PoseLandmarker, FaceLandmarker } from './vendor/mediap
 
 const host = window.chrome?.webview;
 const P = new URLSearchParams(location.search);
-const want = { cam: P.get('cam') || '', head: P.get('h') === '1', hands: P.get('m') === '1' };
+const want = { cam: P.get('cam') || '', head: P.get('h') === '1', hands: P.get('m') === '1', face: P.get('f') === '1' };
+const body = () => want.head || want.hands;
 const fps = () => (delegate === 'GPU' ? 20 : 12);
 const VIRTUAL = /obs|virtual|vcam|xsplit|manycam|snap camera|streamlabs|nvidia broadcast|meta quest/i;
 const BASE = new URL('./vendor/mediapipe/', location.href).href;
@@ -65,8 +66,10 @@ async function make(cls, file, extra) {
 }
 async function loadModels() {
   try { pose?.close(); face?.close(); } catch { }
-  pose = await make(PoseLandmarker, 'pose_landmarker_lite.task', { numPoses: 1 });
-  face = want.head ? await make(FaceLandmarker, 'face_landmarker.task', { numFaces: 1, outputFacialTransformationMatrixes: true }) : null;
+  pose = body() ? await make(PoseLandmarker, 'pose_landmarker_lite.task', { numPoses: 1 }) : null;
+  face = want.head || want.face
+    ? await make(FaceLandmarker, 'face_landmarker.task', { numFaces: 1, outputFacialTransformationMatrixes: want.head, outputFaceBlendshapes: want.face })
+    : null;
 }
 
 async function openCamera() {
@@ -99,9 +102,24 @@ function cameraError(e) {
 
 const r4 = a => a.map(v => Math.round(v * 1e4) / 1e4);
 
+const r2 = v => Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
+function sendFace(fr) {
+  const cats = fr?.faceBlendshapes?.[0]?.categories;
+  if (!cats) return false;
+  const g = n => cats.find(c => c.categoryName === n)?.score ?? 0;
+  send({ t: 'fx', b: [r2(g('eyeBlinkLeft')), r2(g('eyeBlinkRight'))], j: r2(g('jawOpen')), o: r2(Math.max(g('mouthFunnel'), g('mouthPucker'))) });
+  return true;
+}
+
 function analyse(img, ts) {
+  const fr = face ? face.detectForVideo(img, ts) : null;
+  const seen = want.face && sendFace(fr);
+  if (!body()) {
+    status(seen ? 'suivi actif : expressions du visage' : "visage non visible : placez-vous face à la caméra");
+    return;
+  }
   const pr = pose.detectForVideo(img, ts);
-  const fm = face ? face.detectForVideo(img, ts).facialTransformationMatrixes?.[0] : null;
+  const fm = fr?.facialTransformationMatrixes?.[0] ?? null;
   const wl = pr.worldLandmarks?.[0], nl = pr.landmarks?.[0];
   if (!wl || !nl) { status("personne n'est visible : placez-vous face à la caméra"); return; }
   const vis = (i, min = 0.5) => (nl[i].visibility ?? 1) > min && nl[i].x > -0.02 && nl[i].x < 1.02 && nl[i].y > -0.02 && nl[i].y < 1.02;
@@ -136,6 +154,7 @@ function analyse(img, ts) {
 
   const msg = { t: 'vr', cam: 1, h: [0, 0.24, -0.09, ...r4(smooth.q)] };
   const parts = how ? [how] : [];
+  if (seen) parts.push('expressions');
   if (want.hands) {
     for (const [key, idx, name] of [['l', 15, 'main gauche'], ['r', 16, 'main droite']]) {
       if (!vis(idx)) { smooth[key] = null; continue; }

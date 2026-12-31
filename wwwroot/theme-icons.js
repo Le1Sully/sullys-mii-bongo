@@ -8,6 +8,9 @@
     monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
     clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 3.5h6v3H9zM8.5 12h7M8.5 16h5"/>',
     pencil: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3"/>',
+    chat: '<path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M7.5 10h9M7.5 13.5h6"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
     hat: '<path d="M7 16V7.5A1.5 1.5 0 0 1 8.5 6h7A1.5 1.5 0 0 1 17 7.5V16M3 16.5h18V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM7 12.5h10"/>',
     hold: '<path d="M7 4.5l5 5 5-5M7 11.5l5 5 5-5M5 20h14"/>',
@@ -66,6 +69,9 @@
     popcorn: '<path d="M6 9l1.5 11h9L18 9zM9.5 9l.5 11M14.5 9L14 20"/><path d="M6 9a2.5 2.5 0 0 1 2-4 2.5 2.5 0 0 1 4-1.5A2.5 2.5 0 0 1 16 5a2.5 2.5 0 0 1 2 4"/>',
     save: '<path d="M5 4h11.5L20 7.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M7.5 20v-6h9v6"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path d="M15 4h5l-5 5.5h5"/>',
+    tomato: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 6.5V3M7.5 8.5c2 .8 3.5.2 4.5-2 1 2.2 2.5 2.8 4.5 2M8 14.5c.3 1.8 1.2 2.8 2.7 3.3"/>',
+    dice: `<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" ${F}/><circle cx="15.5" cy="15.5" r="1.2" ${F}/><circle cx="12" cy="12" r="1.2" ${F}/>`,
     bulb: '<path d="M9 17.5h6M10 20.5h4M8.2 14.5a6 6 0 1 1 7.6 0c-.8.7-1.3 1.6-1.3 2.6V17.5h-5v-.4c0-1-.5-1.9-1.3-2.6z"/>',
     mouse: '<rect x="6.5" y="3.5" width="11" height="17" rx="5.5"/><path d="M12 3.5v6M6.5 9.5h11"/>',
   };
@@ -78,7 +84,7 @@
     '🏎': 'wheel', '👕': 'shirt', '🎥': 'camera', '✅': 'checkbox', '✨': 'sparkles', '🤚': 'hand', '✋': 'hand', '👋': 'hand', '🎬': 'clapper',
     '🩳': 'waist', '🎤': 'mic', '🥁': 'drum', '👀': 'eyes', '🚫': 'forbidden', '🏛': 'column', '🔧': 'wrench', '⚪': 'circle',
     '🎯': 'target', '🍃': 'leaf', '🌿': 'leaf', '🟦': 'square', '⬜': 'square', '⬛': 'square', '◼': 'square', '🪵': 'log', '🔒': 'lock',
-    '🪜': 'stairs', '🗣': 'speak', '🚀': 'rocket', '🔁': 'repeat', '👄': 'mouth', '🧲': 'magnet', '🔺': 'triangle', '♟': 'tiles', '🍿': 'popcorn', '💾': 'save', '▶': 'play', '💡': 'bulb', '🖱': 'mouse',
+    '🪜': 'stairs', '🗣': 'speak', '🚀': 'rocket', '🔁': 'repeat', '👄': 'mouth', '🧲': 'magnet', '🔺': 'triangle', '♟': 'tiles', '🍿': 'popcorn', '💾': 'save', '▶': 'play', '💡': 'bulb', '🖱': 'mouse', '↩': 'undo', '📄': 'doc', '🔄': 'repeat', '💬': 'chat', '😴': 'moon', '🍅': 'tomato', '🎲': 'dice',
   };
 
   const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;

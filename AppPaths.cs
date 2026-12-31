@@ -11,6 +11,8 @@ static class AppPaths
     public static string DataRoot { get; set; } = AppContext.BaseDirectory;
 
     public static string MiiDir => Path.Combine(DataRoot, "Mii");
+    public static string AmisDir => Path.Combine(MiiDir, "Amis");
+    public static string[] FriendModels() => FilesIn(AmisDir, ["*.glb"]);
     public static string FacesDir => Path.Combine(DataRoot, "Visages");
     public static string ImagesDir => Path.Combine(DataRoot, "Images");
     public static string ObjectsDir => Path.Combine(DataRoot, "Objets");
@@ -339,8 +341,9 @@ static class AppPaths
         catch { return false; }
     }
 
-    public static string SettingsDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
-    public static string LocalDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
+    static readonly string? TestData = Environment.GetEnvironmentVariable("SULLYS_MII_BONGO_DONNEES") is { Length: > 0 } d ? Path.GetFullPath(d) : null;
+    public static string SettingsDir => TestData != null ? Path.Combine(TestData, "reglages") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
+    public static string LocalDir => TestData != null ? Path.Combine(TestData, "local") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
     public static string OldSettingsDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MiiBongo");
 
     public static string[] MiiModels() =>

@@ -13,7 +13,7 @@ static class Importer
 
     public static Kind? Get(string kind) => kind switch
     {
-        "mii" => new(AppPaths.MiiDir, "Importer un Mii (modèle 3D avec squelette de Mii)", ModelFilter, true),
+        "mii" => new(AppPaths.MiiDir, "Importer un personnage (modèle 3D, ou personnage complet .miiperso)", "Modèles 3D et personnages (glb, gltf, fbx, obj, dae, stl, ply, 3mf, zip, miiperso)|*.glb;*.gltf;*.fbx;*.obj;*.dae;*.stl;*.ply;*.3mf;*.zip;*.miiperso|Tous les fichiers|*.*", true),
         "objets" => new(AppPaths.ObjectsDir, "Importer des modèles 3D pour la scène", ModelFilter, true),
         "accessoires" => new(AppPaths.AccessoiresDir, "Importer des modèles 3D à accrocher au Mii", ModelFilter, true),
         "manettes" => new(AppPaths.ManettesDir, "Importer un modèle 3D de manette", ModelFilter, true),
@@ -23,7 +23,7 @@ static class Importer
         _ => null,
     };
 
-    public static string[] Run(string kind, IWin32Window? owner)
+    public static string[] Run(string kind, IWin32Window? owner, Func<string, bool>? special = null)
     {
         var k = Get(kind) ?? throw new ArgumentException("type d'import inconnu");
         Directory.CreateDirectory(k.Dir);
@@ -35,7 +35,7 @@ static class Importer
         }
         using var dlg = new OpenFileDialog { Title = k.Title, Filter = k.Filter, Multiselect = true };
         if (dlg.ShowDialog(owner) != DialogResult.OK) return [];
-        return dlg.FileNames.Select(f => k.Model ? ImportModel(f, k.Dir) : CopyFree(f, k.Dir)).ToArray();
+        return dlg.FileNames.Where(f => special?.Invoke(f) != true).Select(f => k.Model ? ImportModel(f, k.Dir) : CopyFree(f, k.Dir)).ToArray();
     }
 
     static string CopyFree(string src, string dir)

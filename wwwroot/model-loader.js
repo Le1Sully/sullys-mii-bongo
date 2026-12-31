@@ -139,11 +139,35 @@ async function loadMtlFor(url, manager, readText) {
   } catch { return {}; }
 }
 
+function vrmExpressions(g) {
+  const ext = g.parser?.json?.extensions || {};
+  const assoc = g.parser?.associations;
+  if (!assoc || (!ext.VRMC_vrm && !ext.VRM)) return null;
+  const out = {};
+  const meshesOf = (key, idx) => {
+    const list = [];
+    g.scene.traverse(o => { const a = assoc.get(o); if (a && a[key] === idx) o.traverse(m => { if (m.isMesh && m.morphTargetInfluences && !list.includes(m)) list.push(m); }); });
+    return list;
+  };
+  const add = (name, meshes, index, weight) => {
+    if (!name || !Number.isInteger(index)) return;
+    for (const mesh of meshes) if (index < mesh.morphTargetInfluences.length) (out[name] ||= []).push({ mesh, index, weight });
+  };
+  const v1 = ext.VRMC_vrm?.expressions;
+  if (v1) for (const group of [v1.preset || {}, v1.custom || {}])
+    for (const [name, e] of Object.entries(group)) for (const b of e?.morphTargetBinds || []) add(name, meshesOf('nodes', b.node), b.index, b.weight ?? 1);
+  for (const gr of ext.VRM?.blendShapeMaster?.blendShapeGroups || []) {
+    const name = gr.presetName && gr.presetName !== 'unknown' ? gr.presetName : gr.name;
+    for (const b of gr.binds || []) add(name, meshesOf('meshes', b.mesh), b.index, (b.weight ?? 100) / 100);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 async function loadByExt(ext, url, manager, readText) {
   switch (ext) {
     case 'glb': case 'gltf': {
       const g = await new GLTFLoader(manager).loadAsync(url);
-      return { scene: g.scene, animations: g.animations || [] };
+      return { scene: g.scene, animations: g.animations || [], vrm: vrmExpressions(g) };
     }
     case 'fbx': {
       const o = await new FBXLoader(manager).loadAsync(url);

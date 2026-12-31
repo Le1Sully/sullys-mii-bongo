@@ -42,12 +42,12 @@ vers l'**Éditeur** (il rouvre la dernière page utilisée : scène, personnage 
 | Page | Contenu |
 |---|---|
 | 🎹 Instrument | Clavier + souris, Bongos, Manette, Volant, Debout (casque VR) — puis **seulement** les réglages de l'instrument choisi : modèle de manette et vos manettes, rotation du volant et pédales, miroir et recentrage VR, état en direct |
-| 🃏 Personnage | Mii et visage (avec aperçu), voix (micro, sensibilité), **extras** : un interrupteur par expression / objet accroché (avec son raccourci) et l'**éditeur de personnage** |
+| 🃏 Personnage | Mii et visage (avec aperçu), voix (micro, sensibilité), **extras** : un interrupteur par expression / objet accroché (avec son raccourci), **absent ou pause** (BRB, sommeil) et l'**éditeur de personnage** |
 | 🪟 Affichage | fenêtre sur le bureau (afficher, premier plan, verrouiller, taille, fond, **fluidité** : Fluide 60 img/s, **Auto** 60 pendant l'activité et 30 au repos, Économe 30 img/s) ; caméra (cadrage, vue orbitale) |
 | 🏠 Décor & scène | décor (vue, décorations, sol), écrans en direct (fluidité), éditeur de scène et vos objets |
 | ⌨️ Raccourcis | **tous les raccourcis clavier** au même endroit : en créer pour les réglages (changer d'instrument, instrument suivant, afficher / masquer ou verrouiller la fenêtre, cadrage, vue orbitale, décor, objets, micro, désactiver les extras, modèle de manette, fluidité, recharger), changer ou supprimer ceux des extras (avec *Appuyer* / *Maintenir*), interrupteur général, alerte si une combinaison sert deux fois |
 | 🎨 Thème | **Classique** (sombre), **Wii** (clair, boutons blancs arrondis, sélection bleue), **Carnet** (papier, encre, traits à main levée), **Notice** (onglets, sections numérotées, cases à cocher), **Windows**, **Xbox**, **Switch** ou **PlayStation** (chacun avec sa propre disposition) ; Wii, Windows et Switch existent aussi en **version sombre** : réglages, trois éditeurs et menu de l'icône |
-| 📺 OBS & système | URL pour OBS, démarrage avec Windows, ancien menu complet, **⚡ Performances** (images par seconde et saccades de chaque page qui affiche le Mii) |
+| 📺 OBS & système | URL pour OBS, démarrage avec Windows, ancien menu complet, **📄 Ouvrir le journal** des erreurs, **🔄 Mises à jour** (et retour à la version précédente), **⚡ Performances** (images par seconde et saccades de chaque page qui affiche le Mii) |
 
 Relancer `Sully's Mii-Bongo.exe` alors qu'il tourne déjà ouvre aussi la fenêtre de réglages.
 Le clic droit sur l'icône garde l'essentiel : *Afficher la fenêtre*, *Copier l'URL pour OBS*, les trois éditeurs, *Recharger*, *Quitter*.
@@ -246,7 +246,7 @@ Quand un jeu est au premier plan, la tête du Mii ne suit plus le curseur : chaq
 
 Un jeu est reconnu tout seul quand sa fenêtre est **en plein écran** (ou plein écran fenêtré) ou qu'il **bloque la
 souris** dans sa fenêtre (jeux de tir, caméra à la souris…). Pour un jeu en fenêtre qui laisse la souris libre :
-Réglages → *Affichage* → **Pendant les jeux** → choisissez-le dans la liste des programmes ouverts → *➕ Ajouter*.
+Réglages → **🎮 Jeux** → **Pendant les jeux** → choisissez-le dans la liste des programmes ouverts → *➕ Ajouter*.
 La carte indique aussi le jeu reconnu en ce moment. L'interrupteur *Tête calme* (et le raccourci *Tête calme pendant
 les jeux : oui / non*) désactive tout ça.
 
@@ -269,6 +269,116 @@ Dans ce cas, le Mii suit les **mouvements de la souris** au lieu de la position 
 
 Dès que le jeu montre de nouveau le curseur (menu, inventaire, pause, Alt+Tab), le Mii reprend la position du curseur
 comme d'habitude. Sur le bureau, rien ne change.
+
+## Profils par jeu
+
+Réglages → **🎮 Jeux** → **Profils par jeu** : quand un jeu ou une appli passe au premier plan, l'appli change toute
+seule le **personnage**, l'**instrument**, la **scène** (un préréglage de scène) et/ou la **vue** que vous avez choisis
+pour lui. Lancez le jeu, choisissez-le dans *Choisir un programme ouvert…*, cliquez **➕ Nouveau profil**, puis réglez
+chaque liste (« inchangé » = ce réglage ne bouge pas).
+
+- Le profil s'applique quand le jeu est devant depuis 1,5 s, et vos réglages habituels reviennent 3 s après l'avoir
+  quitté (un Alt+Tab rapide ne fait donc rien clignoter).
+- Ce que vous changez à la main pendant le jeu est gardé : seul ce qui est encore comme le profil l'a mis est remis.
+- La scène d'avant est gardée dans `%APPDATA%\Sully's Mii-Bongo\scene-avant-jeu.json` pour être remise à la sortie,
+  même si l'appli a été fermée pendant le jeu.
+- L'interrupteur **Profils par jeu activés** coupe tout : plus aucun profil ne s'applique (celui en cours est retiré tout
+  de suite) et l'appli ne regarde plus quelle fenêtre est devant pour les profils. Vos profils restent enregistrés pour
+  plus tard. De toute façon, ça coûte très peu : l'appli demande à Windows quelle fenêtre est devant environ 4 fois par
+  seconde, sans rien lire d'autre.
+
+## Réactions Twitch
+
+Réglages → **💬 Twitch** : un follow, un abonnement, un abonnement offert, des bits, un raid ou une récompense de points
+de chaîne font réagir le personnage avec un **extra de l'éditeur de personnage** : une expression ou un objet s'affiche
+quelques secondes, une animation se joue une fois. Ça marche dans la fenêtre du Mii comme dans OBS.
+
+**Connexion (une seule fois)** — l'appli se connecte directement à Twitch, sans service intermédiaire :
+1. **Ouvrir dev.twitch.tv** (bouton dans la page) et connectez-vous avec votre compte Twitch, puis *Register Your
+   Application* : nom au choix (par ex. « Mii-Bongo de Sully »), **URL de redirection OAuth** `http://localhost`,
+   **catégorie** *Application Integration*, **type de client** **Public**. Créez-la.
+2. Copiez son **ID client** et collez-le dans le champ *ID client*. Aucun secret n'est demandé.
+3. **Se connecter à Twitch** : une page Twitch s'ouvre avec un code. Vérifiez que c'est le même que dans l'appli et
+   autorisez. L'état passe à « connecté au compte … ».
+
+C'est **vous** qui vous connectez sur twitch.tv : l'appli ne voit jamais votre mot de passe. Elle demande seulement à
+*lire* les follows, abonnements, bits et points de chaîne (elle ne peut rien écrire ni rien changer sur la chaîne). Le
+jeton est chiffré par Windows pour votre session dans `%APPDATA%\Sully's Mii-Bongo\twitch.dat`, renouvelé tout seul,
+et **Se déconnecter** le révoque chez Twitch et efface le fichier. Si Twitch refuse un type d'événement (par exemple les
+bits sur une chaîne non affiliée), l'état l'indique (« sauf : bits ») et le reste marche.
+
+**Réactions** : *➕ Ajouter une réaction*, puis choisissez l'événement, l'extra, la durée (pour une expression ou un
+objet) et :
+- **minimum** : nombre de bits, de spectateurs du raid, d'abonnements offerts ou de mois d'abonnement ;
+- pour les points de chaîne, le **nom exact de la récompense** (vide = toutes).
+
+Si plusieurs réactions conviennent, la plus précise l'emporte : une récompense nommée passe avant « toutes », et le
+minimum le plus haut atteint gagne (100 bits → coucou, 1000 bits → chapeau). **▶ Tester** joue une réaction sans
+Twitch. La carte *Derniers événements* montre ce qui est arrivé et la réaction jouée. Les extras se créent dans
+l'éditeur de personnage (bouton *✏️ Éditeur de personnage*).
+
+### Le chat lance des objets
+
+Sur la même page, la carte **🍅 Le chat lance des objets** : un événement Twitch lance un ou plusieurs objets qui volent
+vers le personnage, rebondissent sur lui, tombent et disparaissent après quelques secondes. Le personnage recule un peu et
+prend un air surpris. Ça se voit dans la fenêtre du Mii et dans OBS, avec tous les personnages (même les mini Mii) et tous
+les instruments. **Désactivé par défaut** : c'est l'interrupteur en haut de la carte.
+
+- **Objets de l'appli** : tomate, peluche, coussin, ballon, canard, confettis (ils éclatent), ou *Au hasard*.
+- **Vos objets** : tous les modèles 3D du dossier `Objets` (les mêmes que dans l'éditeur de scène).
+- **Une ligne = un lancer** : l'événement, l'objet, le **nombre** lancé d'un coup (30 au plus), le minimum (bits,
+  spectateurs, mois…) ou la récompense. La ligne la plus précise l'emporte, comme pour les réactions. Au départ : 1 bit →
+  une tomate, 500 bits → 8 objets au hasard, points de chaîne → un coussin, abonnement → une peluche, abonnements offerts →
+  3 peluches, raid → 5 confettis.
+- **Objets à l'écran** : le maximum en même temps (10 par défaut). Les suivants attendent leur tour, et au-delà de 40 en
+  attente ils sont ignorés : un gros raid ne remplit pas l'écran et ne ralentit pas le jeu.
+- **Air surpris** : automatique = un extra dont le nom contient « surpris », « choqué » ou « étonné », sinon l'expression
+  *Surprise* du modèle 3D s'il en a une (réglable dans l'éditeur, *Formes du visage*), sinon la bouche s'ouvre. Vous
+  pouvez aussi choisir l'expression.
+- **▶ Tester** (sur chaque ligne) et **🎲 Lancer au hasard** marchent sans Twitch, même interrupteur coupé.
+
+## Amis Discord
+
+Réglages → **👥 Discord** : quand quelqu'un rejoint votre salon vocal, un petit Mii apparaît sur votre table. Sa bouche
+bouge et un cercle vert l'entoure quand il parle ; il s'en va quand la personne part. Seulement avec l'instrument
+**Clavier + souris** (hors cinéma), dans la fenêtre du Mii comme dans OBS. Aucun pseudo ne s'affiche.
+
+- **Montrer mes amis Discord** : désactivé au départ. Coupé, l'appli n'écoute pas Discord et personne
+  n'apparaît. Aussi en raccourci clavier (*Amis Discord : oui / non*).
+- **Estrade** : au lieu d'être sur la table, vos amis sont assis sur un gradin à deux étages derrière vous, répartis sur
+  les côtés. La table garde sa taille. Le gradin monte quand quelqu'un arrive et disparaît quand tout le monde est parti.
+- **Côté gauche / Côté droit** : choisissez où ils apparaissent (table ou estrade), comme vous les voyez à l'écran. Il reste
+  toujours au moins un côté.
+- Sur la table, ils prennent d'abord les places libres et évitent vos objets. S'il en manque, la **table s'allonge** et la **caméra
+  recule** ; tout revient à la normale quand ils partent. 6 amis au maximum ; les bots ne sont pas montrés.
+- **Leurs Mii** : l'appli en invente un par personne, toujours le même pour chacun. Pour utiliser les vôtres, mettez des
+  Mii en `.glb` (corps entier) dans `Mii\Amis`. **🎲 Mélanger les Mii** les redistribue.
+- Les lampes de la scène n'éclairent pas vos amis et ne leur font pas d'ombre : ils gardent toujours leurs couleurs.
+- **▶ Tester avec de faux amis** marche sans Discord.
+
+**Connexion (une seule fois)** :
+1. **Ouvrir le site de Discord** (bouton dans la page) → **New Application**, nom au choix.
+2. Page **OAuth2** : sous **Redirects**, ajoutez `http://localhost` ; activez **Public Client** ; enregistrez.
+3. Copiez le **Client ID** dans *ID de l'application*, gardez Discord ouvert, cliquez sur **Se connecter à Discord** puis
+   sur **Autoriser** dans la fenêtre qui s'ouvre dans Discord. Aucun code secret n'est demandé.
+
+Discord réserve cet accès au propriétaire de l'application et aux testeurs qu'il invite : chacun crée donc la sienne.
+
+## Absent ou pause
+
+Réglages → **🃏 Personnage** → carte **😴 Absent ou pause**.
+
+- **Je reviens (BRB)** : le personnage s'endort, la pancarte « Je reviens ! » s'affiche (texte modifiable, vide = pas de
+  pancarte) et il ignore clavier, souris, manette, volant, casque et webcam jusqu'à ce que vous recliquiez. Aussi dans le
+  menu de l'icône et en raccourci clavier (*Je reviens (BRB)*).
+- **Scène OBS** : donnez le nom d'une scène (ou **Scène actuelle**) et la pause se met et s'enlève toute seule avec elle.
+  Rien à installer, pas de mot de passe : la source navigateur d'OBS signale elle-même le changement de scène. Il faut que
+  la source du Mii soit chargée : si *Désactiver la source quand elle n'est pas visible* est coché dans ses propriétés, elle
+  doit aussi être dans la scène de pause. Pour que la scène affichée au démarrage soit connue sans attendre un changement,
+  réglez *Permissions de la page* sur *Accès en lecture aux informations utilisateur* dans les propriétés de la source.
+- **S'endort tout seul quand vous êtes absent** (désactivé par défaut) : après le délai choisi (5 minutes) sans clavier,
+  souris, manette, volant, casque VR, webcam ni voix (si le micro est activé), il se détend, puis s'endort 20 secondes plus
+  tard : tête baissée, yeux fermés, « Zzz » (l'interrupteur les enlève). Il se réveille en sursaut dès que vous bougez.
 
 ## Vue orbitale
 
@@ -320,6 +430,29 @@ Options d'URL :
 | `orbit=1&oaz=…&oel=…&oz=…` | vue orbitale : azimut et hauteur en degrés (0 = de face, 90 = côté gauche du Mii), zoom (1 = normal) |
 
 Exemple : `http://localhost:7878/?bg=green&view=full`
+
+## Mises à jour
+
+Réglages → 📺 OBS & système → 🔄 **Mises à jour** → *Rechercher une mise à jour*, puis *Installer et redémarrer*.
+L'appli ne cherche que quand vous cliquez, et ne remplace que le .exe : réglages, Mii, visages, scènes et objets restent.
+
+- **Fichier vérifié** : GitHub publie l'empreinte SHA-256 de chaque fichier. L'appli la compare avec le zip téléchargé
+  et **n'installe rien** si elles diffèrent (fichier abîmé ou modifié en route). Les anciennes versions publiées sans
+  empreinte s'installent quand même ; c'est noté dans le journal des mises à jour.
+- **Version précédente gardée** : l'ancien .exe reste à côté, sous le nom `Sully's Mii-Bongo.previous.exe`.
+- **Retour automatique** : si la nouvelle version s'arrête au lancement, ou n'a pas fini de démarrer au bout de 45 s,
+  l'ancienne est remise et relancée toute seule (une bulle le signale).
+- **↩️ Revenir à la version précédente** : ce bouton apparaît dans la même carte quand une version précédente existe.
+  L'appli redémarre dans l'ancienne version ; la version quittée devient à son tour la « précédente », pour pouvoir y revenir.
+
+Journal des mises à jour : `%LOCALAPPDATA%\Sully's Mii-Bongo\mise-a-jour.log`.
+
+## Journal des erreurs
+
+Une erreur inattendue n'ouvre plus de fenêtre d'erreur Windows : elle est notée dans
+`%LOCALAPPDATA%\Sully's Mii-Bongo\erreurs.log`, une petite bulle le signale (au plus une toutes les 30 s) et l'appli continue.
+Réglages → 📺 OBS & système → Système → **📄 Ouvrir le journal** l'ouvre ; la carte indique combien d'erreurs ont eu lieu
+depuis le lancement. Joignez ce fichier si vous signalez un problème. Au-delà de 1 Mo, il est renommé `erreurs.ancien.log`.
 
 ## Décor (vue isométrique + décorations)
 
@@ -597,6 +730,27 @@ Les pièces du modèle n'ont pas besoin d'être séparées : la zone déforme se
 sont enregistrées dans `Personnage\Personnage.json` (`physique`), liées au Mii sur lequel elles ont été posées, et
 s'appliquent à la fenêtre du Mii comme à OBS. Pour un objet accroché, activez-le (ou *👁 Tout montrer*) avant de cliquer.
 
+### Partager un personnage (fichier .miiperso)
+
+**📤 Exporter le personnage…** (Réglages → Personnage, ou éditeur de personnage → *Partager*) enregistre le personnage
+choisi dans **un seul fichier `.miiperso`** (dans *Documents* par défaut) :
+- ses extras : les expressions, objets accrochés et animations prévus pour tous les Mii ou seulement pour lui, avec
+  leurs raccourcis, et ses zones de physique ;
+- les images et modèles 3D que ces extras utilisent (dossiers `Expressions` et `Accessoires`) ;
+- **si vous cochez la case**, le modèle 3D lui-même et son réglage de squelette (`.os.json`, avec les formes du visage).
+  Elle est décochée par défaut.
+
+**📥 Importer un personnage…** (ou le bouton 📥 à côté de la liste des Mii, qui accepte aussi les `.miiperso`) montre ce
+que contient le fichier, puis l'ajoute : rien n'est remplacé. Les extras s'ajoutent aux vôtres, un fichier différent
+qui porte le même nom est renommé (un fichier identique est réutilisé), un raccourci que vous utilisez déjà est retiré
+de l'extra importé, et le réglage de squelette d'un modèle que vous aviez déjà est gardé. Cochez *Utiliser ce personnage
+tout de suite* pour le choisir directement.
+
+**⚠️ Droits des modèles** : un modèle 3D, une image ou un objet téléchargé appartient à son auteur, même s'il est
+gratuit. N'incluez le modèle dans l'export et ne partagez le fichier que si sa licence le permet, et n'utilisez un
+personnage reçu que si son auteur est d'accord. Par exemple, le gobelin de *Pit of Goblin* est autorisé pour un usage
+personnel et en vidéo seulement : l'appli refuse de l'inclure dans un export (seuls ses extras partent).
+
 ## Suivi de la tête et des mains (webcam ou SteamVR)
 
 Réglages → **Personnage** → carte **🎯 Suivi de la tête et des mains**, dans tous les modes sauf Debout (là, c'est
@@ -607,6 +761,10 @@ toujours le casque VR qui pilote le Mii) :
 - **Les mains suivent vos mains** : la main du Mii va où est la vôtre (ou la manette), par rapport à vos épaules, à
   l'échelle de ses bras. Une main non suivie reprend en douceur son geste habituel (taper, frapper les bongos…) ; les
   animations restent prioritaires ;
+- **Le visage suit le vôtre** (webcam seulement) : le personnage cligne des yeux quand vous clignez (chaque œil à part si
+  le modèle le permet) et ouvre la bouche quand vous l'ouvrez, en plus du micro (le plus ouvert des deux gagne). Sur un
+  Mii, les yeux fermés et les bouches dessinées suivent ; sur un autre modèle, ses formes du visage (voir *Autres
+  personnages 3D*). Le clignement automatique s'arrête tant que la webcam voit votre visage ;
 - **Effet miroir** : le Mii bouge comme votre reflet au lieu de vous faire face ;
 - **Caméra** (webcam) : « Automatique » prend la première vraie webcam (les caméras virtuelles comme OBS Virtual Camera
   sont ignorées), ou choisissez-en une. Un téléphone utilisé comme webcam (Camo…) marche aussi ;
@@ -623,8 +781,9 @@ manettes.
 
 **Confidentialité** (webcam) : l'image n'est jamais affichée, ni enregistrée, ni envoyée sur Internet. Elle est analysée sur le PC
 par [MediaPipe](https://ai.google.dev/edge/mediapipe) dans une fenêtre invisible qui n'a ni vidéo ni dessin, et seul le
-mouvement (tête, mains) arrive au Mii. Les pages du Mii (fenêtre, OBS) n'ont pas accès à la caméra. La caméra s'éteint
-dès que les deux options sont décochées, que SteamVR est choisi ou que le Mii n'est affiché nulle part.
+mouvement (tête, mains) et, avec *Le visage suit le vôtre*, cinq nombres (yeux fermés, bouche ouverte, bouche ronde)
+arrivent au Mii. Les pages du Mii (fenêtre, OBS) n'ont pas accès à la caméra. La caméra s'éteint dès que les trois
+options sont décochées, que SteamVR est choisi ou que le Mii n'est affiché nulle part.
 
 ## Mini Mii sur la manette
 
@@ -686,7 +845,7 @@ Réglages → page **⌨️ Raccourcis** : tous les raccourcis de l'appli au mê
 
 - **Nouveau raccourci** : choisissez une action (*Instrument suivant*, *Instrument : manette*, *Afficher / masquer la fenêtre du Mii*,
   *Cadrage buste ↔ corps entier*, *Vue orbitale*, *Décor*, *Scène : préréglage suivant / précédent / <nom>*, *Micro*,
-  *Désactiver tous les extras*, *Manette : …*, *Fluidité…*,
+  *Désactiver tous les extras*, *Je reviens (BRB)*, *Lancer une tomate*, *Manette : …*, *Fluidité…*,
   *Recharger*…), cliquez sur **⌨ Choisir la touche…** puis appuyez sur la combinaison (Échap pour annuler).
 - **Touches qu'on ne peut pas appuyer** (F13 à F24 des claviers macro / Stream Deck, etc.) : pendant le choix de la touche,
   cochez Ctrl / Alt / Maj / Win et choisissez-la dans la liste (F1…F24, boutons de souris, pavé numérique, touches multimédia…).
@@ -749,9 +908,26 @@ Un seul de ces os suffit. Si le bas de la bouche est accroché à la mâchoire, 
 s'ouvre pas deux fois plus). Les coins des lèvres (os gauche / droite) ne sont pas utilisés. Choisissez *— aucun —* dans
 🦴 Squelette pour garder la bouche fermée.
 
+**😑 Formes du visage (blendshapes, facultatives)** : si le modèle a des formes de visage (*blendshapes*, *shape keys*,
+*morph targets*), il **cligne des yeux** tout seul et **ouvre la bouche quand vous parlez** (et suit votre visage à la
+webcam si *Le visage suit le vôtre* est coché). Elles sont reconnues toutes seules :
+
+| Origine | Clignement | Bouche |
+|---|---|---|
+| VRM (expressions du fichier, même avec des noms quelconques) | `blink`, `blinkLeft`, `blinkRight` | `aa`, `oh` |
+| VRoid | `Fcl_EYE_Close`, `Fcl_EYE_Close_L/R` | `Fcl_MTH_A`, `Fcl_MTH_O` |
+| ARKit, MediaPipe, Ready Player Me… | `eyeBlinkLeft`, `eyeBlinkRight` | `jawOpen`, `mouthFunnel` |
+| VRChat | `vrc.blink`, `vrc.blink_left/right` | `vrc.v_aa`, `vrc.v_oh` |
+| Autres | `Blink`, `EyesClosed`, `Wink_L/R`… | `A`, `MouthOpen`, `O`… |
+
+Dans **🦴 Squelette**, la section **😑 Formes du visage** montre ce qui a été trouvé pour chaque rôle (clignement des
+deux yeux, œil gauche, œil droit, bouche « a », bouche « o ») et permet d'en choisir une autre ou *— aucune —*. ▶ fait
+essayer la forme sur le modèle. Le choix est enregistré avec les os dans `Mii\<nom du modèle>.os.json`. La mâchoire et
+les formes de bouche peuvent marcher ensemble. Le Mii ne change pas : il garde ses visages dessinés.
+
 Bon à savoir :
-- Le **visage animé** (bouches dessinées qui parlent, clignement des yeux, expressions) ne marche que sur les Mii. Les
-  autres modèles parlent seulement avec leurs os de mâchoire ou de bouche, s'ils en ont.
+- Les **visages dessinés** (bouches qui parlent, expressions de l'éditeur de personnage) ne marchent que sur les Mii.
+  Les autres modèles parlent avec leurs formes du visage ou leurs os de mâchoire et de bouche, s'ils en ont.
 - Les objets et animations faits pour le Mii (grosse tête, petits bras) peuvent demander d'être replacés : réglez-les
   dans l'éditeur de personnage, avec *Seulement ce Mii* si besoin.
 - Le modèle est mis à l'échelle de la scène du Mii : il est agrandi ou rapetissé pour que ses mains arrivent sur la
@@ -807,6 +983,15 @@ les autres modèles riggés marchent aussi (voir *Autres personnages 3D*).
   (un site web ouvert dans votre navigateur ne peut pas s'y connecter).
 - L'appli transmet la *position* approximative des touches (pour animer la main), jamais les caractères.
 - Les raccourcis du personnage sont reconnus dans l'appli elle-même : les pages ne reçoivent que la liste des ajouts actifs.
+- Twitch (si vous l'activez) : l'appli parle seulement à `id.twitch.tv`, `api.twitch.tv` et `eventsub.wss.twitch.tv`,
+  avec un jeton en lecture seule chiffré pour votre session Windows. Rien n'est envoyé sur ce que vous faites au PC.
+- Discord (si vous l'activez) : l'appli parle à Discord sur ce PC, et à `discord.com` seulement pour la connexion. Elle sait
+  qui est dans votre salon vocal et qui parle, pas ce qui est dit. Le jeton est chiffré pour votre session Windows dans
+  `%APPDATA%\Sully's Mii-Bongo\discord.dat`. Les pseudos restent dans les Réglages : la page du Mii n'en reçoit aucun.
+- Absent ou pause : l'appli regarde seulement s'il y a de l'activité, rien n'est enregistré. Quand l'option est activée, la
+  manette est lue même avec un autre instrument. D'OBS, elle ne reçoit que le nom de la scène affichée.
+- Tête calme et profils par jeu : seul le nom du programme au premier plan est lu (jamais son contenu), et rien ne sort
+  du PC.
 
 ## Développement
 
@@ -824,8 +1009,12 @@ dotnet build
 sources) : modifiez `wwwroot/app.js`, puis *Recharger*. Sans `--root`, les pages intégrées au .exe sont utilisées.
 Le port se change dans `%APPDATA%\Sully's Mii-Bongo\settings.json`.
 
+Pour essayer sans toucher à vos réglages : la variable d'environnement `SULLYS_MII_BONGO_DONNEES=<dossier>` range les
+réglages et les données locales dans ce dossier.
+
 Pages : `wwwroot/app.js` (scène, Mii), `wwwroot/scene-objects.js` (formes et textures de l'éditeur, partagées),
-`wwwroot/editor.js` (interface de l'éditeur, chargée avec `?editor=1`), `wwwroot/pad-profile.js` (manettes
+`wwwroot/editor.js` (interface de l'éditeur, chargée avec `?editor=1`), `wwwroot/lancers.js` (objets lancés par le chat),
+`wwwroot/pad-profile.js` (manettes
 personnalisées : chargement, découpe en pièces, formes, mouvements) et `wwwroot/manettes.html` + `pad-editor.js`
 (éditeur de manettes).
 
@@ -836,6 +1025,42 @@ dotnet publish -c Release -r win-x64 --self-contained false -o "D:\Mii\Sully%27s
 ```
 
 (`%27` = l'apostrophe : MSBuild ne l'accepte pas telle quelle dans le dossier de sortie.)
+
+**Pourquoi « framework requis » (`--self-contained false`)** — mesures du 15/12/2026 (version 1.2.2) :
+
+| Publication | .exe | Zip de la release | Démarrage | Remarque |
+|---|---|---|---|---|
+| **Framework requis (choisie)** | 60 Mo | **47 Mo** | 0,58 s | demande le runtime .NET 10 Desktop |
+| Autonome | 171 Mo | 91 Mo | 0,59 s | rien à installer, mais téléchargement presque 2× plus gros |
+| Autonome + compression | 108 Mo | 91 Mo | 0,60 s | zip pas plus petit, 1er lancement ~11 s, 3× plus de mémoire |
+| Autonome + compression + élagage | 84 Mo | 67 Mo | — | **cassé** : WebView2 ne démarre plus (élagage non pris en charge par WinForms) |
+| Framework requis + ReadyToRun | 62,5 Mo | 48 Mo | 0,58 s | aucun gain |
+
+La mise à jour intégrée remplace seulement le .exe du zip `…-win-x64.zip` : elle marche avec toutes ces variantes,
+donc un changement reste possible plus tard sans casser les mises à jour.
+
+`"Sully's Mii-Bongo.exe" --quitter` ferme proprement l'appli en cours.
+
+### Vérification avant une release
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\verifier-release.ps1
+```
+
+Le script (3 à 5 minutes) arrête l'appli, compile une copie propre du dépôt (`git clone` : seulement ce qui est commité ;
+`-CopieDeTravail` ajoute les changements non commités), puis vérifie :
+
+- qu'aucun fichier personnel (Clown, Outlast, Gobelin…) n'est publié ;
+- que l'exe démarre et que `http://localhost:7878/api/status` répond ;
+- qu'un deuxième lancement ouvre les Réglages, que la page se charge et que l'appli tient le coup ;
+- qu'une fausse ancienne version (0.9.0) installe la nouvelle par `--finish-update` alors qu'elle reste bloquée
+  (arrêt forcé au bout de 20 s), que l'ancien exe est gardé et que la nouvelle version envoie son signal « bien démarrée » ;
+- le retour manuel (`--finish-rollback`) et le retour automatique quand la nouvelle version plante au lancement ;
+- qu'aucun plantage n'apparaît dans le journal d'événements Windows ni dans `erreurs.log`.
+
+Il sauvegarde puis remet `%APPDATA%\Sully's Mii-Bongo\settings.json`, les journaux et le lancement au démarrage de Windows,
+relance l'appli installée (`..\Sully's Mii-Bongo\Sully's Mii-Bongo.exe`, ou `-Appli <chemin>`) et écrit son rapport dans
+`%LOCALAPPDATA%\Sully's Mii-Bongo\verification-release.log`. Code de sortie 0 = tout est bon.
 
 Icône : `assets/MiiBongo.ico` (16 à 256 px), rendue depuis le modèle 3D du Mii (`assets/mii-icon-1024.png`).
 Rendu 3D : [three.js](https://threejs.org) r160 (licence MIT, inclus dans `wwwroot/vendor`).

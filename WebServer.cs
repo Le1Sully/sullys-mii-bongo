@@ -29,6 +29,19 @@ sealed class WebServer : IDisposable
 
     public Func<string>? PersoProvider { get; set; }
     public Func<string>? CurrentPresetProvider { get; set; }
+    public Func<string?>? WelcomeProvider { get; set; }
+    public Func<string?>? FriendsProvider { get; set; }
+    readonly ConcurrentDictionary<WebSocket, string> _obsScenes = new();
+    public IEnumerable<string> ObsScenes => _obsScenes.Values;
+    public event Action? ObsSceneChanged;
+
+    void ReadObsScene(WebSocket ws, string text)
+    {
+        using var doc = JsonDocument.Parse(text);
+        if (!doc.RootElement.TryGetProperty("scene", out var s) || s.ValueKind != JsonValueKind.String) return;
+        _obsScenes[ws] = s.GetString() ?? "";
+        ObsSceneChanged?.Invoke();
+    }
 
     public string ConfigMessage() => $"{{\"t\":\"cfg\",\"c\":{ConfigProvider?.Invoke() ?? "null"}}}";
 
@@ -249,6 +262,8 @@ sealed class WebServer : IDisposable
         var ws = wsCtx.WebSocket;
         _clients[ws] = 0;
         Publish(ConfigMessage());
+        if (WelcomeProvider?.Invoke() is { } welcome) Publish(welcome);
+        if (FriendsProvider?.Invoke() is { } friends) Publish(friends);
         var buffer = new byte[1024];
         try
         {
@@ -260,6 +275,7 @@ sealed class WebServer : IDisposable
                 {
                     var text = Encoding.UTF8.GetString(buffer, 0, r.Count);
                     if (text.StartsWith("{\"t\":\"perf\"")) Perf[ws] = text;
+                    else if (text.StartsWith("{\"t\":\"obs\"")) try { ReadObsScene(ws, text); } catch (JsonException) { }
                 }
             }
         }
@@ -268,6 +284,7 @@ sealed class WebServer : IDisposable
         {
             _clients.TryRemove(ws, out _);
             Perf.TryRemove(ws, out _);
+            if (_obsScenes.TryRemove(ws, out _)) ObsSceneChanged?.Invoke();
             try { ws.Dispose(); } catch { }
         }
     }

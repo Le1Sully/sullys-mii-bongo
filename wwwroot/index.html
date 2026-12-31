@@ -15,6 +15,13 @@
       transition: opacity .4s;
     }
     #status.hidden { opacity: 0; }
+    #brb {
+      position: fixed; left: 50%; bottom: 5vh; max-width: 88vw; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: clamp(16px, 7vmin, 64px); font-weight: 800; color: #20242c; background: #fff; border: .09em solid #20242c;
+      padding: .22em .7em .28em; border-radius: 999px; pointer-events: none; opacity: 0; transform: translate(-50%, 60%) scale(.8);
+      transition: opacity .35s, transform .45s cubic-bezier(.3, 1.5, .5, 1);
+    }
+    #brb.on { opacity: 1; transform: translate(-50%, 0); }
   </style>
   <script type="importmap">
     { "imports": { "three": "./vendor/three/build/three.module.min.js" } }
@@ -22,6 +29,7 @@
 </head>
 <body>
   <div id="status" class="hidden"></div>
+  <div id="brb"></div>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

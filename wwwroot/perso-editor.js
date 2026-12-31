@@ -833,6 +833,8 @@ export async function startCharEditor(mii) {
       <h3>Dossiers</h3>
       <div class="grid2"><button data-act="openExpressions">📁 Expressions</button><button data-act="openAccessoires">📁 Accessoires</button>
         <button data-imp="expressions" title="Choisir des images PNG sur le PC : elles sont copiées dans Personnage\\Expressions">📥 Image…</button><button data-imp="accessoires" title="Choisir des modèles 3D sur le PC : ils sont copiés dans Personnage\\Accessoires">📥 Modèle 3D…</button></div>
+      <h3>Partager</h3>
+      <div class="grid2"><button data-share="exportPerso" title="Enregistrer ce personnage (ses extras, leurs images et objets, et si vous le voulez son modèle 3D) dans un seul fichier .miiperso">📤 Exporter…</button><button data-share="importPerso" title="Ouvrir un fichier .miiperso : ses extras sont ajoutés aux vôtres">📥 Importer…</button></div>
       <p class="muted">Interrupteur allumé (ou case cochée) = activé partout (fenêtre du Mii et OBS), comme dans les réglages.</p>`;
   }
   left.addEventListener('click', e => {
@@ -845,6 +847,13 @@ export async function startCharEditor(mii) {
     if (play) { host ? host.postMessage({ type: 'playAnim', id: play.dataset.play }) : mii.playAnim(play.dataset.play); return; }
     const add = e.target.closest('[data-add]');
     if (add) { addItem(add.dataset.add, add.dataset.add === 'animation' ? left.querySelector('#ceTpl')?.value : null); return; }
+    const share = e.target.closest('[data-share]');
+    if (share) {
+      if (!host) { setStatus("Depuis l'appli seulement"); return; }
+      if (savePending) { clearTimeout(saveTimer); savePending = false; host.postMessage({ type: 'savePerso', data }); }
+      host.postMessage({ type: share.dataset.share });
+      return;
+    }
     const act = e.target.closest('[data-act]');
     if (act) { host?.postMessage({ type: 'action', name: act.dataset.act }); return; }
     const it = e.target.closest('[data-id]');
@@ -1438,6 +1447,16 @@ export async function startCharEditor(mii) {
       }
     }
     if (m.type === 'error') setStatus('⚠ ' + (m.message || 'erreur'));
+    if (m.type === 'persoExported') setStatus(`📤 Exporté : ${m.name} (${m.size}${m.withModel ? ', avec le modèle 3D' : ''})`);
+    if (m.type === 'persoImported') {
+      clearTimeout(saveTimer); savePending = false;
+      fetchAll(true).then(() => {
+        data.physique = Array.isArray(data.physique) ? data.physique : [];
+        if (!data.items.some(i => i.id === selected)) selected = data.items.find(i => i.type !== 'animation')?.id || null;
+        renderLeft(); renderRight();
+        setStatus(m.message);
+      });
+    }
   });
 
   let onSig = '';

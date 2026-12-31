@@ -189,6 +189,21 @@
   .faces figure { margin: 0; text-align: center; font-size: 11px; color: var(--muted); }
   .faces img { width: 64px; height: 64px; object-fit: cover; object-position: 50% 62%; border-radius: 9px;
                background: #3a3a46; border: 1px solid var(--line); display: block; }
+  .off { opacity: .45; }
+  .twrow { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); }
+  .twrow select { max-width: 230px; }
+  .twrow [data-f=evenement] { width: 190px; flex: none; }
+  .twrow [data-f=element] { flex: 1 1 200px; max-width: none; min-width: 180px; }
+  .twrow input[type=number] { width: 72px; }
+  .twrow input[type=text] { flex: 1; min-width: 160px; }
+  .twrow .grow { flex: 1; }
+  #lanList [data-f=objet] { flex: 1 1 180px; max-width: none; min-width: 160px; }
+  .row input[type=number] { width: 84px; background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; font: inherit; }
+  .twrow label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--sub, #9b9bab); }
+  .twcode { margin: 8px 0; font-size: 15px; }
+  .twcode b { font-size: 22px; letter-spacing: .12em; margin: 0 8px; }
+  ol.steps { margin: 6px 0; padding-left: 20px; }
+  ol.steps li { margin: 5px 0; }
   .plist { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 8px; }
   .plist .sw { margin: 3px 0; }
   .plist .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -224,6 +239,9 @@
     <button data-go="affichage"><span class="ni">🪟</span><span><b>Affichage</b><small id="navAffichage"></small></span></button>
     <button data-go="decor"><span class="ni">🏠</span><span><b>Décor &amp; scène</b><small id="navDecor"></small></span></button>
     <button data-go="raccourcis"><span class="ni">⌨️</span><span><b>Raccourcis</b><small id="navRaccourcis"></small></span></button>
+    <button data-go="jeux"><span class="ni">🎮</span><span><b>Jeux</b><small id="navJeux"></small></span></button>
+    <button data-go="twitch"><span class="ni">💬</span><span><b>Twitch</b><small id="navTwitch"></small></span></button>
+    <button data-go="discord"><span class="ni">👥</span><span><b>Discord</b><small id="navDiscord"></small></span></button>
     <button data-go="theme"><span class="ni">🎨</span><span><b>Thème</b><small id="navTheme"></small></span></button>
     <button data-go="systeme"><span class="ni">📺</span><span><b>OBS &amp; système</b><small id="navSysteme"></small></span></button>
     <div class="naved">
@@ -292,7 +310,9 @@
         <h2><span class="ico">🃏</span>Mii et visage</h2>
         <div class="row"><label class="lbl">Mii</label><select id="model"></select>
           <button class="btn" data-act="openModels" title="Ouvrir le dossier Mii (vos modèles 3D : glb, fbx, dae, zip…)">📁</button>
-          <button class="btn" data-imp="mii" title="Importer un Mii : choisissez un modèle 3D sur le PC, il est copié dans le dossier Mii">📥</button></div>
+          <button class="btn" data-imp="mii" title="Importer un Mii : choisissez un modèle 3D (ou un personnage complet .miiperso) sur le PC, il est copié dans le dossier Mii">📥</button></div>
+        <div class="row"><button class="btn" data-act="persoExport" title="Enregistrer ce personnage (ses extras, leurs images et objets, et si vous le voulez son modèle 3D) dans un seul fichier .miiperso">📤 Exporter le personnage…</button>
+          <button class="btn" data-act="persoImport" title="Ouvrir un fichier .miiperso : le personnage et ses extras sont ajoutés aux vôtres">📥 Importer un personnage…</button></div>
         <div class="row"><label class="lbl">Visage</label><select id="face"></select>
           <button class="btn" data-act="openFaces" title="Ouvrir le dossier Visages">📁</button>
           <button class="btn" data-imp="visage" title="Importer un visage : choisissez son dossier (yeux fermés.png, bouche 1.png…), il est copié dans Visages">📥</button></div>
@@ -319,6 +339,7 @@
           <div class="seg" data-set="trackSource"><button data-v="cam">📷 Webcam</button><button data-v="steamvr">🥽 SteamVR</button></div></div>
         <label class="sw">La tête suit la vôtre<input type="checkbox" data-tog="trackHead"><span class="t"></span></label>
         <label class="sw">Les mains suivent vos mains<input type="checkbox" data-tog="trackHands"><span class="t"></span></label>
+        <label class="sw" data-src="cam">Le visage suit le vôtre : il cligne des yeux et ouvre la bouche comme vous (en plus du micro)<input type="checkbox" data-tog="trackFace"><span class="t"></span></label>
         <label class="sw">Effet miroir<input type="checkbox" data-tog="vrMirror"><span class="t"></span></label>
         <div class="row" data-src="cam"><label class="lbl">Caméra</label><select id="camDevice"></select></div>
         <div class="state" id="trackState"></div>
@@ -333,6 +354,25 @@
         <div class="sub" data-src="cam">🔒 <b>Confidentialité</b> : l'image de la caméra n'est jamais affichée, ni enregistrée, ni envoyée sur
           Internet. Elle est analysée sur ce PC dans une fenêtre invisible, et seul le mouvement (tête, mains) arrive au Mii.
           La caméra s'éteint dès que les deux options sont décochées, que SteamVR est choisi ou que le Mii n'est affiché nulle part.</div>
+      </section>
+
+      <section class="card" id="cardRepos">
+        <h2><span class="ico">😴</span>Absent ou pause</h2>
+        <div class="state" id="reposState"></div>
+        <div class="row"><button class="btn primary" id="brbBtn">Je reviens (BRB)</button></div>
+        <div class="sub">Le personnage s'endort tout de suite, avec la pancarte, et ignore clavier et souris jusqu'à ce que vous recliquiez.
+          Raccourci possible : page ⌨️ Raccourcis → « Je reviens (BRB) ».</div>
+        <div class="row"><label class="lbl">Pancarte</label><input type="text" id="brbTexte" maxlength="60" placeholder="vide = pas de pancarte"></div>
+        <div class="row"><label class="lbl">Scène OBS</label><input type="text" id="brbScene" maxlength="200" list="obsScenes" placeholder="aucune" style="flex:1 1 150px">
+          <button class="btn" id="brbSceneNow" style="flex:0 0 auto" title="Prendre la scène affichée dans OBS en ce moment">Scène actuelle</button>
+          <datalist id="obsScenes"></datalist></div>
+        <div class="sub" id="obsSceneInfo"></div>
+        <label class="sw" style="margin-top:12px">S'endort tout seul quand vous êtes absent<input type="checkbox" data-tog="reposActif"><span class="t"></span></label>
+        <div id="reposBody">
+          <div class="row"><label class="lbl">Après</label><input type="number" id="reposMinutes" min="0.5" max="240" step="0.5"> <span class="sub">minutes sans clavier, souris, manette, volant, casque VR, webcam ni voix</span></div>
+        </div>
+        <label class="sw">« Zzz » quand il dort<input type="checkbox" data-tog="reposZzz"><span class="t"></span></label>
+        <div class="sub">Il se détend d'abord, puis s'endort 20 secondes plus tard. Il se réveille en sursaut dès que vous bougez.</div>
       </section>
 
       <section class="card wide" id="cardPerso">
@@ -389,18 +429,7 @@
         <div class="sub">Dans la fenêtre du Mii : <b>clic droit + glisser</b> pour tourner, <b>Ctrl + molette</b> pour zoomer. OBS suit en direct.</div>
       </section>
 
-      <section class="card">
-        <h2><span class="ico">🎮</span>Pendant les jeux</h2>
-        <label class="sw">Tête calme : elle bouge à peine avec la souris et revient d'elle-même au centre<input type="checkbox" data-tog="calmGames"><span class="t"></span></label>
-        <div class="sub">Un jeu est reconnu tout seul quand il est au premier plan <b>en plein écran</b>, qu'il <b>bloque la souris</b> dans sa fenêtre
-          ou qu'il <b>cache le curseur</b> pour tourner la caméra (Minecraft, FPS, Roblox…). Dans ce dernier cas, la souris du Mii suit quand même vos mouvements.
-          Pour un jeu en fenêtre qui laisse la souris libre, ajoutez-le ici (lancez-le d'abord pour qu'il soit dans la liste).</div>
-        <div class="state" id="gameState" style="margin:8px 0"></div>
-        <div class="plist" id="gameList"></div>
-        <div class="row"><select id="gameApps"><option value="">Choisir un programme ouvert…</option></select>
-          <button class="btn" id="gameAppsRefresh" title="Relire la liste des programmes ouverts">↻</button>
-          <button class="btn" id="gameAdd">➕ Ajouter</button></div>
-      </section>
+
     </div>
   </div>
 
@@ -499,6 +528,142 @@
     </section>
   </div>
 
+  <div class="page" data-page="jeux">
+    <div class="grid">
+      <section class="card">
+        <h2><span class="ico">🎮</span>Pendant les jeux</h2>
+        <label class="sw">Tête calme : elle bouge à peine avec la souris et revient d'elle-même au centre<input type="checkbox" data-tog="calmGames"><span class="t"></span></label>
+        <div class="sub">Un jeu est reconnu tout seul quand il est au premier plan <b>en plein écran</b>, qu'il <b>bloque la souris</b> dans sa fenêtre
+          ou qu'il <b>cache le curseur</b> pour tourner la caméra (Minecraft, FPS, Roblox…). Dans ce dernier cas, la souris du Mii suit quand même vos mouvements.
+          Pour un jeu en fenêtre qui laisse la souris libre, ajoutez-le ici (lancez-le d'abord pour qu'il soit dans la liste).</div>
+        <div class="state" id="gameState" style="margin:8px 0"></div>
+        <div class="plist" id="gameList"></div>
+        <div class="row"><select id="gameApps"><option value="">Choisir un programme ouvert…</option></select>
+          <button class="btn" id="gameAppsRefresh" title="Relire la liste des programmes ouverts">↻</button>
+          <button class="btn" id="gameAdd">➕ Ajouter</button></div>
+      </section>
+
+      <section class="card wide" id="cardProfils">
+        <h2><span class="ico">🎯</span>Profils par jeu</h2>
+        <label class="sw">Profils par jeu activés<input type="checkbox" data-tog="profilsActifs"><span class="t"></span></label>
+        <div class="sub">Quand ce jeu ou cette appli passe au premier plan, l'appli change toute seule ce que vous avez choisi
+          (personnage, instrument, scène, vue), puis remet vos réglages habituels 3 s après que vous l'avez quitté.
+          « inchangé » = ce réglage ne bouge pas. Un changement fait à la main pendant le jeu est gardé.</div>
+        <div class="state" id="profState" style="margin:8px 0"></div>
+        <div id="profBody"><div class="sclist" id="profList"></div>
+        <div class="row"><select id="profApps"><option value="">Choisir un programme ouvert…</option></select>
+          <button class="btn" id="profAppsRefresh" title="Relire la liste des programmes ouverts">↻</button>
+          <button class="btn primary" id="profAdd">➕ Nouveau profil</button></div></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="page" data-page="discord">
+    <div class="grid">
+      <section class="card wide" id="cardDiscord">
+        <h2><span class="ico">👥</span>Mes amis Discord</h2>
+        <label class="sw">Montrer mes amis Discord<input type="checkbox" id="dcOn"><span class="t"></span></label>
+        <div class="sub">Quand quelqu'un rejoint votre salon vocal, un petit Mii apparaît près de vous. Sa bouche bouge et un cercle vert
+          l'entoure quand il parle. Il s'en va quand la personne part. <b>Désactivé</b>, l'appli n'écoute pas Discord et personne
+          n'apparaît, même si vous êtes en vocal.</div>
+        <div class="state" id="dcState"></div>
+        <label class="sw">Estrade : ils sont assis sur un gradin derrière moi, et la table garde sa taille<input type="checkbox" id="dcEstrade"><span class="t"></span></label>
+        <label class="sw">Côté gauche<input type="checkbox" id="dcGauche"><span class="t"></span></label>
+        <label class="sw">Côté droit<input type="checkbox" id="dcDroite"><span class="t"></span></label>
+        <div class="sub">Gauche et droite comme vous les voyez à l'écran, de face. Il reste toujours au moins un côté : couper le dernier rallume l'autre.</div>
+        <div class="sub" id="dcMode" hidden>⚠ Vos amis n'apparaissent qu'avec l'instrument <b>Clavier + souris</b> (hors cinéma).</div>
+        <div class="row"><button class="btn" id="dcTest" data-act="discordTest">▶ Tester avec de faux amis</button>
+          <button class="btn" data-act="discordMelange" title="Donner un autre Mii à chaque personne">🎲 Mélanger les Mii</button>
+          <button class="btn" data-act="openAmis">📁 Dossier des Mii d'amis</button></div>
+        <div class="sub" id="dcMii"></div>
+      </section>
+
+      <section class="card wide">
+        <h2><span class="ico">💬</span>Connexion à Discord</h2>
+        <div class="row"><label class="lbl">ID de l'application</label>
+          <input type="text" id="dcClient" placeholder="suite de chiffres copiée sur le site de Discord" autocomplete="off" spellcheck="false" inputmode="numeric">
+          <button class="btn primary" id="dcLogin">Se connecter à Discord</button>
+          <button class="btn" data-act="discordLogout" id="dcLogout" hidden>Se déconnecter</button></div>
+        <details id="dcHelp"><summary>Obtenir un ID d'application (une seule fois, 3 minutes)</summary>
+          <div class="sub"><ol class="steps">
+            <li><button class="btn" data-act="discordDev">Ouvrir le site de Discord</button> et connectez-vous avec votre compte.</li>
+            <li>Cliquez sur <b>New Application</b>, donnez un nom (ex. « Mes amis sur la table ») et validez.</li>
+            <li>Dans le menu de gauche, ouvrez <b>OAuth2</b>. Sous <b>Redirects</b>, ajoutez <code>http://localhost</code>.</li>
+            <li>Sur la même page, activez <b>Public Client</b>, puis enregistrez (<b>Save Changes</b>). Aucun code secret n'est demandé.</li>
+            <li>Copiez le <b>Client ID</b> et collez-le ci-dessus.</li>
+            <li>Gardez Discord ouvert, cliquez sur « Se connecter à Discord », puis sur <b>Autoriser</b> dans la fenêtre qui s'ouvre dans Discord.</li>
+          </ol></div></details>
+        <div class="sub">🔒 Vous autorisez l'appli vous-même dans Discord : elle ne voit jamais votre mot de passe. Elle sait seulement qui est
+          dans votre salon vocal et qui parle. Elle n'écoute pas les voix, ne les enregistre pas et n'écrit rien. Les pseudos restent
+          dans cette fenêtre : ils ne sont pas affichés sur le stream. Demandez quand même à vos amis s'ils sont d'accord pour apparaître.</div>
+      </section>
+
+      <section class="card wide">
+        <h2><span class="ico">👥</span>En vocal avec vous</h2>
+        <div id="dcList"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="page" data-page="twitch">
+    <div class="grid">
+      <section class="card wide" id="cardTwitch">
+        <h2><span class="ico">💬</span>Connexion à Twitch</h2>
+        <div class="state" id="twState"></div>
+        <div class="twcode" id="twCode" hidden>Code à vérifier sur Twitch : <b id="twCodeVal"></b>
+          <button class="btn" data-act="twitchActivate">Rouvrir la page Twitch</button></div>
+        <label class="sw">Réactions Twitch activées<input type="checkbox" id="twOn"><span class="t"></span></label>
+        <div class="row"><label class="lbl">ID client</label>
+          <input type="text" id="twClient" placeholder="identifiant de votre application Twitch" autocomplete="off" spellcheck="false">
+          <button class="btn primary" id="twLogin">Se connecter à Twitch</button>
+          <button class="btn" data-act="twitchLogout" id="twLogout" hidden>Se déconnecter</button></div>
+        <details><summary>Obtenir un ID client (une seule fois, 2 minutes)</summary>
+          <div class="sub"><ol class="steps">
+            <li><button class="btn" data-act="twitchDev">Ouvrir dev.twitch.tv</button> et connectez-vous avec votre compte Twitch.</li>
+            <li>Nom : ce que vous voulez (ex. « Mii-Bongo de Sully »). URL de redirection OAuth : <code>http://localhost</code>.
+              Catégorie : <i>Application Integration</i>. Type de client : <b>Public</b>.</li>
+            <li>Créez l'application, copiez son <b>ID client</b> et collez-le ci-dessus. Aucun secret n'est demandé.</li>
+            <li>Cliquez sur « Se connecter à Twitch » : une page Twitch s'ouvre avec un code ; vérifiez-le et autorisez.</li>
+          </ol></div></details>
+        <div class="sub">🔒 Vous vous connectez vous-même sur twitch.tv : l'appli ne voit jamais votre mot de passe. Elle demande seulement
+          à lire les follows, abonnements, bits et points de chaîne (elle ne peut rien écrire). Le jeton est chiffré par Windows
+          pour votre session dans <code>%APPDATA%\Sully's Mii-Bongo\twitch.dat</code> ; « Se déconnecter » le révoque chez Twitch.</div>
+      </section>
+
+      <section class="card wide">
+        <h2><span class="ico">✨</span>Réactions</h2>
+        <div class="sub">Chaque événement déclenche un extra de l'éditeur de personnage : une expression ou un objet s'affiche pendant
+          la durée choisie, une animation se joue une fois. <b>Minimum</b> : nombre de bits, de spectateurs du raid, d'abonnements
+          offerts ou de mois d'abonnement. Si plusieurs réactions conviennent, la plus précise l'emporte (100 bits → coucou,
+          1000 bits → chapeau). Pour les points de chaîne, indiquez le nom exact de la récompense (vide = toutes).
+          <b>▶ Tester</b> joue la réaction sans Twitch.</div>
+        <div class="sclist" id="twList"></div>
+        <div class="row"><button class="btn primary" id="twAdd">➕ Ajouter une réaction</button>
+          <button class="btn" data-act="openCharEditor">✏️ Éditeur de personnage</button></div>
+      </section>
+
+      <section class="card wide" id="cardLancers">
+        <h2><span class="ico">🍅</span>Le chat lance des objets</h2>
+        <label class="sw">Les événements Twitch lancent des objets sur le personnage<input type="checkbox" data-tog="lancersActifs"><span class="t"></span></label>
+        <div class="sub">L'objet vole vers le personnage, rebondit sur lui et disparaît après quelques secondes. Le personnage recule un peu
+          et prend un air surpris. Comme pour les réactions, la règle la plus précise l'emporte (1 bit → tomate, 500 bits → 8 objets).
+          <b>▶ Tester</b> lance sans Twitch, même si l'option est désactivée. Vos modèles viennent du dossier <i>Objets</i>.</div>
+        <div id="lanBody"><div class="sclist" id="lanList" style="margin:8px 0"></div>
+        <div class="row"><button class="btn primary" id="lanAdd">➕ Ajouter un lancer</button>
+          <button class="btn" id="lanRandom" title="Lancer un objet au hasard maintenant">🎲 Lancer au hasard</button>
+          <button class="btn" data-act="openObjets">📁 Dossier Objets</button></div>
+        <div class="row"><label class="lbl">Objets à l'écran</label><input type="number" id="lanMax" min="1" max="30" step="1">
+          <span class="sub">au maximum en même temps (les suivants attendent leur tour)</span></div>
+        <div class="row"><label class="lbl">Air surpris</label><select id="lanExpr"></select></div></div>
+      </section>
+
+      <section class="card wide">
+        <h2><span class="ico">📋</span>Derniers événements</h2>
+        <div class="plist" id="twLog"></div>
+      </section>
+    </div>
+  </div>
+
   <div class="page" data-page="theme">
     <section class="card wide">
       <h2><span class="ico">🎨</span>Thème de l'interface</h2>
@@ -548,6 +713,8 @@
         <label class="sw">Lancer au démarrage de Windows<input type="checkbox" data-tog="startup"><span class="t"></span></label>
         <div class="row"><button class="btn" id="menuFull" title="Revenir à l'ancien menu contextuel complet (clic droit sur l'icône)">☰ Menu contextuel classique</button></div>
         <div class="sub">Clic droit sur l'icône de l'appli (barre des tâches) : raccourcis vers les éditeurs et Quitter.</div>
+        <div class="state" id="errState"></div>
+        <div class="row"><button class="btn" data-act="openErrorLog" title="Les erreurs inattendues sont notées ici au lieu d'ouvrir une fenêtre d'erreur">📄 Ouvrir le journal</button></div>
       </section>
 
       <section class="card">
@@ -557,6 +724,7 @@
           <button class="btn primary" data-act="updateCheck" id="updCheck">Rechercher une mise à jour</button>
           <button class="btn primary" data-act="updateInstall" id="updInstall" hidden>Installer et redémarrer</button>
           <button class="btn" data-act="updatePage" id="updPage" hidden>Voir sur GitHub</button>
+          <button class="btn" data-act="updateRollback" id="updRollback" hidden>↩️ Revenir à la version <span id="updPrevV">précédente</span></button>
         </div>
         <div class="sub upd-notes" id="updNotes" hidden></div>
         <div class="sub">Version installée : <b id="updCurrent"></b>. L'appli cherche seulement quand vous cliquez. Une mise à jour
@@ -589,7 +757,7 @@
     document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('active', b.dataset.go === page));
     try { localStorage.setItem('page', page); } catch { }
     if (page === 'systeme') refreshPerf();
-    if (page === 'affichage') post({ type: 'listApps' });
+    if (page === 'jeux') post({ type: 'listApps' });
   }
   document.querySelectorAll('#nav [data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
   const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -625,6 +793,8 @@
     const m = e.data || {};
     if (m.type === 'imported') toast((IMPORT_DONE[m.kind] || (f => '📥 Importé : ' + f))(m.files.join(', ')));
     if (m.type === 'error') toast('⚠ ' + (m.message || 'erreur'));
+    if (m.type === 'persoExported') toast(`📤 Personnage exporté : ${m.name} (${m.size}${m.withModel ? ', avec le modèle 3D' : ', sans le modèle 3D'})`);
+    if (m.type === 'persoImported') toast(m.message);
   });
   document.querySelector('[data-set="theme"]').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) window.setUiTheme?.(b.dataset.v); });
 
@@ -657,7 +827,10 @@
       ['🏠 Décor et scène', [['decor', 'Décor : oui / non'], ['objects', 'Objets de la scène : oui / non'],
         ['scene:next', 'Scène : préréglage suivant'], ['scene:prev', 'Scène : préréglage précédent'],
         ...(s?.scenePresets || []).map(p => [`scene:${p.file}`, 'Scène : ' + p.nom])]],
-      ['🃏 Personnage', [['mic', 'Micro (bouche) : oui / non'], ['extras:off', 'Désactiver tous les extras']]],
+      ['🃏 Personnage', [['mic', 'Micro (bouche) : oui / non'], ['extras:off', 'Désactiver tous les extras'],
+        ['brb', 'Je reviens (BRB) : oui / non'], ['repos', "S'endort quand je suis absent : oui / non"]]],
+      ['🗣 Discord', [['amis', 'Amis Discord : oui / non']]],
+      ['💬 Twitch', [['lancers', 'Objets lancés par le chat : oui / non'], ['lancer:hasard', 'Lancer un objet au hasard'], ['lancer:tomate', 'Lancer une tomate'], ['lancer:confettis', 'Lancer des confettis']]],
       ['🎮 Manette', [['minis', 'Mini Mii sur la manette : oui / non'], ...pads]],
       ['⚡ Divers', [['fluidite:next', 'Fluidité suivante (Fluide → Auto → Économe)'], ['fluidite:60', 'Fluidité : Fluide'], ['fluidite:auto', 'Fluidité : Auto'],
         ['fluidite:30', 'Fluidité : Économe'], ['reload', 'Recharger le Mii et OBS']]],
@@ -714,10 +887,256 @@
   host?.addEventListener('message', e => {
     const m = e.data || {};
     if (m.type !== 'apps') return;
-    const sel = $('#gameApps'), keep = sel.value;
-    sel.innerHTML = '<option value="">Choisir un programme ouvert…</option>' + (m.list || []).map(n => `<option>${esc(n)}</option>`).join('');
-    sel.value = keep;
+    for (const sel of [$('#gameApps'), $('#profApps')]) {
+      const keep = sel.value;
+      sel.innerHTML = '<option value="">Choisir un programme ouvert…</option>' + (m.list || []).map(n => `<option>${esc(n)}</option>`).join('');
+      sel.value = keep;
+    }
   });
+  const TW_EVENTS = { follow: '💜 Follow', sub: '⭐ Abonnement', gift: '🎁 Abonnement offert', bits: '💎 Bits', raid: '🚀 Raid', points: '🔵 Points de chaîne' };
+  const TW_MIN = { bits: 'bits', raid: 'spectateurs', gift: 'abonnements', sub: 'mois' };
+  const TYPE_LABEL = { objet: 'objet', animation: 'animation', expression: 'expression' };
+  let pressed = false, late = false;
+  const flush = () => setTimeout(() => { if (late && !pressed) { late = false; render(state); } }, 0);
+  const release = () => setTimeout(() => { pressed = false; flush(); }, 0);
+  addEventListener('pointerdown', e => { pressed = !!e.target.closest?.('button'); }, true);
+  addEventListener('pointerup', release, true);
+  addEventListener('pointercancel', release, true);
+  addEventListener('blur', release);
+  addEventListener('focusout', flush);
+  const editing = el => {
+    const a = document.activeElement, wait = (el._own || 0) - performance.now();
+    if (wait > 0) setTimeout(flush, wait + 10);
+    if (wait <= 0 && !(a && el.contains(a) && a.matches('input, select, textarea'))) return false;
+    return late = true;
+  };
+  function removeRow(list, btn, save) {
+    btn.closest('.twrow').remove();
+    list._own = performance.now() + 300;
+    save();
+  }
+  const rowIndex = (list, btn) => [...list.querySelectorAll('.twrow')].indexOf(btn.closest('.twrow'));
+  function fitRow(row) {
+    const ev = row.querySelector('[data-f=evenement]').value;
+    row.querySelector('[data-f=recompense]').hidden = ev !== 'points';
+    row.querySelector('[data-f=minimum]').closest('label').hidden = !TW_MIN[ev];
+    row.querySelector('.unit').textContent = TW_MIN[ev] || '';
+  }
+  function itemOptions(sel) {
+    const perso = state?.perso || [];
+    return '<option value="">— choisir un extra —</option>' + perso.map(p =>
+      `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.nom)} (${TYPE_LABEL[p.type] || p.type}${p.autreMii ? ', ' + esc(p.autreMii.replace(/\.[^.]+$/, '')) + ' seulement' : ''})</option>`).join('')
+      + (sel && !perso.some(p => p.id === sel) ? `<option value="${esc(sel)}" selected>⚠ ${esc(sel)} (introuvable)</option>` : '');
+  }
+  function readTwRows() {
+    return [...$('#twList').querySelectorAll('.twrow')].map(r => ({
+      evenement: r.querySelector('[data-f=evenement]').value,
+      element: r.querySelector('[data-f=element]').value,
+      duree: +r.querySelector('[data-f=duree]').value || 8,
+      minimum: +r.querySelector('[data-f=minimum]').value || 0,
+      recompense: r.querySelector('[data-f=recompense]').value.trim(),
+    }));
+  }
+  function renderDiscord(s) {
+    const dc = s.discord || {}, amis = dc.amis || [], c = s.settings;
+    const seul = dc.connected && !dc.salon ? 'connecté, vous n\'êtes dans aucun salon vocal' : dc.connected ? `connecté · ${dc.salon} · ${amis.length ? amis.length + (amis.length > 1 ? ' amis' : ' ami') : 'personne d\'autre'}` : dc.status || 'non connecté';
+    stateBox($('#dcState'), 'État : ' + (dc.actif ? seul : 'désactivé'), !!dc.actif && !!dc.connected);
+    $('#dcOn').checked = !!dc.actif;
+    $('#dcEstrade').checked = !!c.AmisEstrade;
+    $('#dcGauche').checked = c.AmisGauche !== false;
+    $('#dcDroite').checked = c.AmisDroite !== false;
+    $('#dcMode').hidden = c.Mode === 'keyboard' && !(c.Decor && c.Decorations.includes('cinema'));
+    $('#dcTest').textContent = dc.test ? '■ Arrêter le test' : '▶ Tester avec de faux amis';
+    if (document.activeElement !== $('#dcClient')) $('#dcClient').value = dc.clientId || '';
+    $('#dcLogout').hidden = !dc.compte;
+    $('#dcLogin').textContent = dc.compte ? 'Se reconnecter' : 'Se connecter à Discord';
+    $('#dcMii').textContent = dc.mii ? `${dc.mii} de vos Mii ${dc.mii > 1 ? 'sont donnés' : 'est donné'} au hasard à vos amis. S'il en manque, l'appli en invente.`
+      : 'Le dossier est vide : l\'appli invente un Mii pour chaque ami. Pour choisir les vôtres, mettez-y des Mii en .glb avec leur corps entier.';
+    $('#navDiscord').textContent = !dc.actif ? 'Désactivé' : dc.connected ? (amis.length ? amis.length + ' en vocal' : 'Connecté') : 'Non connecté';
+    const sig = JSON.stringify([dc.actif, amis]);
+    if ($('#dcList').dataset.sig !== sig) {
+      $('#dcList').dataset.sig = sig;
+      $('#dcList').innerHTML = amis.length ? amis.map((a, i) => `<div class="sw"><span class="nm">${a.parle ? '🟢' : '⚪'} ${esc(a.nom)}${a.muet ? ' · muet' : ''}${i > 5 ? ' · pas affiché (6 au maximum)' : ''}</span></div>`).join('')
+        : '<div class="sub">Personne pour l\'instant.</div>';
+    }
+  }
+  $('#dcOn').addEventListener('change', e => set('discordActif', e.target.checked));
+  $('#dcEstrade').addEventListener('change', e => set('amisEstrade', e.target.checked));
+  $('#dcGauche').addEventListener('change', e => set('amisGauche', e.target.checked));
+  $('#dcDroite').addEventListener('change', e => set('amisDroite', e.target.checked));
+  $('#dcClient').addEventListener('change', e => set('discordClientId', e.target.value.trim()));
+  $('#dcLogin').addEventListener('click', () => {
+    const id = $('#dcClient').value.trim();
+    if (!/^[0-9]{15,22}$/.test(id)) { $('#dcHelp').open = true; alert("Collez d'abord l'ID de votre application Discord : une longue suite de chiffres (voir « Obtenir un ID d'application »)."); $('#dcClient').focus(); return; }
+    set('discordClientId', id);
+    post({ type: 'action', name: 'discordLogin' });
+  });
+
+  function renderTwitch(s) {
+    const tw = s.twitch || {};
+    stateBox($('#twState'), 'État : ' + (tw.status || 'non connecté'), !!tw.connected);
+    $('#twCode').hidden = !tw.code;
+    $('#twCodeVal').textContent = tw.code || '';
+    $('#twOn').checked = !!tw.actif;
+    if (document.activeElement !== $('#twClient')) $('#twClient').value = tw.clientId || '';
+    $('#twLogout').hidden = !tw.compte;
+    $('#twLogin').textContent = tw.compte ? 'Se reconnecter' : 'Se connecter à Twitch';
+    $('#navTwitch').textContent = !tw.actif ? 'Désactivé' : tw.connected ? 'Connecté · ' + (tw.login || '') : 'Non connecté';
+    const list = tw.reactions || [];
+    const sig = JSON.stringify([list, (s.perso || []).map(p => [p.id, p.nom, p.type, p.autreMii])]);
+    if ($('#twList').dataset.sig !== sig && !editing($('#twList'))) {
+      $('#twList').dataset.sig = sig;
+      $('#twList').innerHTML = list.length ? list.map((r, i) => `<div class="twrow" data-i="${i}">
+          <select data-f="evenement">${Object.entries(TW_EVENTS).map(([k, t]) => `<option value="${k}"${k === r.evenement ? ' selected' : ''}>${t}</option>`).join('')}</select>
+          <select data-f="element" class="grow">${itemOptions(r.element)}</select>
+          <label title="Durée d'affichage d'une expression ou d'un objet (une animation se joue une fois)">durée <input type="number" data-f="duree" min="1" max="600" step="1" value="${r.duree}"> s</label>
+          <label ${TW_MIN[r.evenement] ? '' : 'hidden'}>minimum <input type="number" data-f="minimum" min="0" step="1" value="${r.minimum}"> <span class="unit">${TW_MIN[r.evenement] || ''}</span></label>
+          <input type="text" data-f="recompense" placeholder="Nom de la récompense (vide = toutes)" value="${esc(r.recompense)}" ${r.evenement === 'points' ? '' : 'hidden'}>
+          <button class="btn" data-tw-test="${i}" title="Jouer cette réaction maintenant, sans Twitch">▶ Tester</button>
+          <button class="btn danger" data-tw-del="${i}" title="Supprimer">✕</button></div>`).join('')
+        : '<div class="sub">Aucune réaction pour l\'instant.</div>';
+    }
+    const log = tw.log || [];
+    const lsig = JSON.stringify(log);
+    if ($('#twLog').dataset.sig !== lsig) {
+      $('#twLog').dataset.sig = lsig;
+      $('#twLog').innerHTML = log.length ? log.map(l => `<div class="sw"><span class="nm">${esc(l.at)} · ${esc(l.text)}</span></div>`).join('')
+        : '<div class="sub">Rien reçu depuis le lancement.</div>';
+    }
+  }
+  $('#twOn').addEventListener('change', e => set('twitchActif', e.target.checked));
+  $('#twClient').addEventListener('change', e => set('twitchClientId', e.target.value.trim()));
+  $('#twLogin').addEventListener('click', () => {
+    const id = $('#twClient').value.trim();
+    if (!/^[a-zA-Z0-9]{10,64}$/.test(id)) { alert("Collez d'abord l'ID client de votre application Twitch (voir « Obtenir un ID client »)."); $('#twClient').focus(); return; }
+    set('twitchClientId', id);
+    post({ type: 'action', name: 'twitchLogin' });
+  });
+  const saveTw = l => { $('#twList').dataset.sig = ''; set('twitchReactions', l); };
+  $('#twList').addEventListener('change', e => { fitRow(e.target.closest('.twrow')); saveTw(readTwRows()); });
+  $('#twList').addEventListener('click', e => {
+    const t = e.target.closest('[data-tw-test]');
+    if (t) { set('twitchTest', rowIndex($('#twList'), t)); return; }
+    const d = e.target.closest('[data-tw-del]');
+    if (d) removeRow($('#twList'), d, () => saveTw(readTwRows()));
+  });
+  $('#twAdd').addEventListener('click', () => {
+    const l = readTwRows();
+    l.push({ evenement: 'follow', element: (state?.perso || [])[0]?.id || '', duree: 8, minimum: 0, recompense: '' });
+    saveTw(l);
+  });
+
+  const LAN_OBJ = { hasard: '🎲 Au hasard', tomate: 'Tomate', peluche: 'Peluche', coussin: 'Coussin', ballon: 'Ballon', canard: 'Canard', confettis: 'Confettis' };
+  function readLanRows() {
+    return [...$('#lanList').querySelectorAll('.twrow')].map(r => ({
+      evenement: r.querySelector('[data-f=evenement]').value,
+      objet: r.querySelector('[data-f=objet]').value,
+      nombre: +r.querySelector('[data-f=nombre]').value || 1,
+      minimum: +r.querySelector('[data-f=minimum]').value || 0,
+      recompense: r.querySelector('[data-f=recompense]').value.trim(),
+    }));
+  }
+  function objOptions(cur) {
+    const files = state?.lancers?.objets || [], o = (v, t) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+    const lost = cur.startsWith('objet:') && !files.includes(cur.slice(6));
+    return `<optgroup label="Objets de l'appli">${Object.entries(LAN_OBJ).map(([k, t]) => o(k, t)).join('')}</optgroup>`
+      + (files.length || lost ? `<optgroup label="Mes objets (dossier Objets)">${files.map(f => o('objet:' + f, f.replace(/\.[^.]+$/, ''))).join('')}${lost ? o(cur, '⚠ ' + cur.slice(6) + ' (introuvable)') : ''}</optgroup>` : '');
+  }
+  const saveLan = l => { $('#lanList').dataset.sig = ''; set('lancers', l); };
+  function renderLancers(s) {
+    const L = s.lancers || {}, c = s.settings, list = L.regles || [];
+    $('#lanBody').classList.toggle('dim', !c.LancersActifs);
+    if (document.activeElement !== $('#lanMax')) $('#lanMax').value = c.LancersMax;
+    fillSelect($('#lanExpr'), [{ v: '', t: 'Automatique (extra « surpris », sinon bouche ouverte)' }, { v: 'aucune', t: 'Bouche ouverte seulement' },
+      ...(s.perso || []).filter(p => p.type === 'expression').map(p => ({ v: p.id, t: p.nom }))], c.LancersExpression || '');
+    const sig = JSON.stringify([list, L.objets]);
+    if ($('#lanList').dataset.sig === sig || editing($('#lanList'))) return;
+    $('#lanList').dataset.sig = sig;
+    $('#lanList').innerHTML = list.length ? list.map((r, i) => `<div class="twrow">
+        <select data-f="evenement">${Object.entries(TW_EVENTS).map(([k, t]) => `<option value="${k}"${k === r.evenement ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <select data-f="objet">${objOptions(r.objet)}</select>
+        <label>nombre <input type="number" data-f="nombre" min="1" max="30" step="1" value="${r.nombre}"></label>
+        <label ${TW_MIN[r.evenement] ? '' : 'hidden'}>minimum <input type="number" data-f="minimum" min="0" step="1" value="${r.minimum}"> <span class="unit">${TW_MIN[r.evenement] || ''}</span></label>
+        <input type="text" data-f="recompense" placeholder="Nom de la récompense (vide = toutes)" value="${esc(r.recompense)}" ${r.evenement === 'points' ? '' : 'hidden'}>
+        <button class="btn" data-lan-test="${i}" title="Lancer maintenant, sans Twitch">▶ Tester</button>
+        <button class="btn danger" data-lan-del="${i}" title="Supprimer">✕</button></div>`).join('')
+      : '<div class="sub">Aucun lancer pour l\'instant.</div>';
+  }
+  $('#lanList').addEventListener('change', e => { fitRow(e.target.closest('.twrow')); saveLan(readLanRows()); });
+  $('#lanList').addEventListener('click', e => {
+    const t = e.target.closest('[data-lan-test]'), d = e.target.closest('[data-lan-del]');
+    if (t) set('lancerTest', rowIndex($('#lanList'), t));
+    if (d) removeRow($('#lanList'), d, () => saveLan(readLanRows()));
+  });
+  $('#lanAdd').addEventListener('click', () => saveLan([...readLanRows(), { evenement: 'points', objet: 'tomate', nombre: 1, minimum: 0, recompense: '' }]));
+  $('#lanRandom').addEventListener('click', () => set('lancerTest', -1));
+  $('#lanMax').addEventListener('change', e => set('lancersMax', Math.min(30, Math.max(1, Math.round(+e.target.value) || 10))));
+  $('#lanExpr').addEventListener('change', e => set('lancersExpression', e.target.value));
+
+  function renderRepos(s) {
+    const r = s.repos || {}, c = s.settings, scenes = r.scenesObs || [];
+    stateBox($('#reposState'), r.brb ? 'État : je reviens' + (r.parObs ? ' (scène OBS)' : '') : r.niveau === 2 ? 'État : endormi' : r.niveau === 1 ? 'État : se détend' : 'État : réveillé', !r.brb && !r.niveau);
+    $('#brbBtn').textContent = r.brb ? 'Je suis revenu' : 'Je reviens (BRB)';
+    $('#brbBtn').dataset.on = r.brb ? '1' : '';
+    $('#reposBody').classList.toggle('dim', !c.ReposActif);
+    for (const [id, v] of [['#brbTexte', c.BrbTexte], ['#brbScene', c.BrbScene], ['#reposMinutes', c.ReposMinutes]]) if (document.activeElement !== $(id)) $(id).value = v ?? '';
+    $('#brbSceneNow').disabled = !scenes.length;
+    $('#obsSceneInfo').textContent = scenes.length ? `Scène vue dans OBS : ${scenes.join(', ')}. Le personnage passe en pause quand OBS affiche la scène choisie.`
+      : 'Le personnage passe en pause quand OBS affiche cette scène. Aucune scène vue pour l\'instant : ajoutez le Mii dans OBS (source navigateur), puis changez de scène une fois.';
+    const sig = JSON.stringify(scenes);
+    if ($('#obsScenes').dataset.sig !== sig) { $('#obsScenes').dataset.sig = sig; $('#obsScenes').innerHTML = scenes.map(n => `<option value="${esc(n)}">`).join(''); }
+  }
+  $('#brbBtn').addEventListener('click', () => set('brb', !$('#brbBtn').dataset.on));
+  $('#brbTexte').addEventListener('change', e => set('brbTexte', e.target.value));
+  $('#brbScene').addEventListener('change', e => set('brbScene', e.target.value));
+  $('#brbSceneNow').addEventListener('click', () => { const n = state?.repos?.scenesObs?.[0]; if (n) set('brbScene', n); });
+  $('#reposMinutes').addEventListener('change', e => set('reposMinutes', Math.min(240, Math.max(0.1, +e.target.value || 5))));
+
+  const MODES = { keyboard: '⌨️ Clavier + souris', bongo: '🥁 Bongos', pad: '🎮 Manette', wheel: '🏎️ Volant', vr: '🥽 Debout (VR)' };
+  const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+  function readProfRows() {
+    return [...$('#profList').querySelectorAll('.twrow')].map(r => ({
+      jeu: r.dataset.jeu,
+      modele: r.querySelector('[data-f=modele]').value,
+      mode: r.querySelector('[data-f=mode]').value,
+      scene: r.querySelector('[data-f=scene]').value,
+      vue: r.querySelector('[data-f=vue]').value,
+    }));
+  }
+  function renderProfiles(s) {
+    const list = s.profils || [];
+    stateBox($('#profState'), !s.settings.ProfilsJeuxActifs ? 'Profils désactivés : aucun profil ne s\'applique, vos réglages restent ceux de tous les jours.' : s.profilEnCours ? `🎮 Profil « ${s.profilEnCours} » appliqué (jeu au premier plan)` : list.length ? 'Aucun profil appliqué pour l\'instant : vos réglages habituels sont actifs.' : 'Aucun profil : choisissez un programme ouvert puis « Nouveau profil ».', !!s.profilEnCours);
+    $('#navJeux').textContent = s.profilEnCours && s.settings.ProfilsJeuxActifs ? 'Profil ' + s.profilEnCours : list.length ? (s.settings.ProfilsJeuxActifs ? `${list.length} profil${list.length > 1 ? 's' : ''}` : 'Profils désactivés') : (s.settings.TeteCalmeJeux ? 'Tête calme' : '');
+    const sig = JSON.stringify([list, s.models, (s.scenePresets || []).map(p => p.file)]);
+    if ($('#profList').dataset.sig === sig || editing($('#profList'))) return;
+    $('#profList').dataset.sig = sig;
+    const label = m => m.replace(/\.(glb|gltf|fbx|obj|dae|3mf|stl|ply|zip)$/i, '');
+    $('#profList').innerHTML = list.length ? list.map((p, i) => `<div class="twrow" data-jeu="${esc(p.jeu)}">
+        <b class="grow">🎮 ${esc(p.jeu)}</b>
+        <label>personnage <select data-f="modele">${opt('', 'inchangé', p.modele)}${(s.models || []).map(m => opt(m, label(m), p.modele)).join('')}</select></label>
+        <label>instrument <select data-f="mode">${opt('', 'inchangé', p.mode)}${Object.entries(MODES).map(([k, t]) => opt(k, t, p.mode)).join('')}</select></label>
+        <label>scène <select data-f="scene">${opt('', 'inchangée', p.scene)}${(s.scenePresets || []).filter(x => x.objets >= 0).map(x => opt(x.file, x.nom, p.scene)).join('')}</select></label>
+        <label>vue <select data-f="vue">${opt('', 'inchangée', p.vue)}${opt('bust', 'Buste', p.vue)}${opt('full', 'Corps entier', p.vue)}</select></label>
+        <button class="btn danger" data-prof-del="${i}" title="Supprimer ce profil">✕</button></div>`).join('')
+      : '<div class="sub">Aucun profil pour l\'instant.</div>';
+  }
+  $('#profList').addEventListener('change', () => { $('#profList').dataset.sig = ''; set('profilsJeux', readProfRows()); });
+  $('#profList').addEventListener('click', e => {
+    const d = e.target.closest('[data-prof-del]');
+    if (d) removeRow($('#profList'), d, () => { $('#profList').dataset.sig = ''; set('profilsJeux', readProfRows()); });
+  });
+  $('#profAppsRefresh').addEventListener('click', listApps);
+  $('#profApps').addEventListener('focus', listApps);
+  $('#profAdd').addEventListener('click', () => {
+    const v = $('#profApps').value;
+    if (!v) { alert('Choisissez d\'abord le programme (lancez le jeu pour qu\'il soit dans la liste).'); $('#profApps').focus(); return; }
+    const l = readProfRows();
+    if (l.some(p => p.jeu.toLowerCase() === v.toLowerCase())) return;
+    l.push({ jeu: v, modele: '', mode: '', scene: '', vue: '' });
+    $('#profList').dataset.sig = '';
+    set('profilsJeux', l);
+  });
+
   function savePreset() {
     const name = $('#presetName').value.trim();
     if (!name) { $('#presetName').focus(); return; }
@@ -807,6 +1226,7 @@
     }
   });
 
+  const setHtml = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
   function renderShortcuts(s) {
     if (!s) return;
     const c = s.settings;
@@ -826,22 +1246,22 @@
     const keys = allKeys(s);
     const clashNote = k => (keys.get(normKey(k)) || []).length > 1 ? `<div class="warn">⚠ Même combinaison que : ${esc(keys.get(normKey(k)).join(', '))}</div>` : '';
     const list = c.Raccourcis || [];
-    $('#scList').innerHTML = list.length ? list.map(r => {
+    setHtml($('#scList'), list.length ? list.map(r => {
       const w = capture?.kind === 'edit' && capture.id === r.Id;
       return `<div class="scr"><span class="act">${esc(actionLabel(s, r.Action))}</span>
         <span class="key ${w ? 'wait' : ''}">${w ? 'Appuyez…' : esc(r.Touche)}</span>
         <button class="btn" data-sc="edit" data-id="${esc(r.Id)}" title="Changer la combinaison">${w ? 'Annuler' : '⌨'}</button>
         <button class="btn danger" data-sc="del" data-id="${esc(r.Id)}" title="Supprimer">✕</button>${clashNote(r.Touche)}</div>`;
-    }).join('') : '<div class="sub">Aucun pour l\'instant : choisissez une action ci-dessus puis sa touche, ou ajoutez les exemples.</div>';
+    }).join('') : '<div class="sub">Aucun pour l\'instant : choisissez une action ci-dessus puis sa touche, ou ajoutez les exemples.</div>');
     const perso = s.perso || [];
-    $('#scPerso').innerHTML = perso.length ? perso.map(p => {
+    setHtml($('#scPerso'), perso.length ? perso.map(p => {
       const w = capture?.kind === 'perso' && capture.id === p.id;
       return `<div class="scr"><span class="act">${({ objet: '🎩', animation: '👋' }[p.type] || '🙂')} ${esc(p.nom)}</span>
         <span class="key ${w ? 'wait' : p.touche ? '' : 'none'}">${w ? 'Appuyez…' : esc(p.touche || 'aucun')}</span>
         <div class="seg"><button data-sc="pmode" data-v="0" data-id="${esc(p.id)}" class="${p.maintien ? '' : 'active'}">👆 Appuyer</button><button data-sc="pmode" data-v="1" data-id="${esc(p.id)}" class="${p.maintien ? 'active' : ''}">⏬ Maintenir</button></div>
         <button class="btn" data-sc="pkey" data-id="${esc(p.id)}" title="Changer la combinaison">${w ? 'Annuler' : '⌨'}</button>
         ${p.touche ? `<button class="btn danger" data-sc="pclear" data-id="${esc(p.id)}" title="Supprimer le raccourci">✕</button>` : ''}${p.touche ? clashNote(p.touche) : ''}</div>`;
-    }).join('') : '<div class="sub">Aucun extra : créez-en dans l\'éditeur de personnage.</div>';
+    }).join('') : '<div class="sub">Aucun extra : créez-en dans l\'éditeur de personnage.</div>');
     const n = list.filter(r => r.Touche).length + perso.filter(p => p.touche).length;
     $('#navRaccourcis').textContent = !c.RaccourcisActifs ? 'Désactivés' : n ? `${n} raccourci${n > 1 ? 's' : ''}` : 'Aucun';
   }
@@ -859,6 +1279,7 @@
   $('[data-tog="themeSombre"]')?.addEventListener('change', e => window.setUiTheme?.(window.uiTheme?.(), e.target.checked));
   document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.act === 'quit' && !confirm("Quitter Sully's Mii-Bongo ?")) return;
+    if (b.dataset.act === 'updateRollback' && !confirm(`Revenir à la version ${b.dataset.v || 'précédente'} ?\nL'appli va redémarrer. Vos réglages sont conservés, et vous pourrez revenir à la version actuelle avec ce même bouton.`)) return;
     post({ type: 'action', name: b.dataset.act });
   }));
   document.querySelectorAll('[data-deco]').forEach(b => b.addEventListener('click', () => {
@@ -939,6 +1360,7 @@
   function render(s) {
     if (!s || s.type !== 'state') return;
     state = s;
+    if (pressed) { late = true; return; }
     const c = s.settings;
     mark('mode', c.Mode); mark('background', c.Background); mark('view', c.View);
     mark('decorView', c.DecorView); mark('screenFps', c.ScreenFps); mark('micFloor', Math.round(c.MicFloorDb));
@@ -955,6 +1377,11 @@
       + (c.ThemeSombre && ['wii', 'windows', 'switch'].includes(c.Theme) ? ' · sombre' : '');
     renderPresets(s);
     renderGames(s);
+    renderTwitch(s);
+    renderDiscord(s);
+    renderLancers(s);
+    renderRepos(s);
+    renderProfiles(s);
     const persos = s.pads || [], hidden = c.HiddenPads || [];
     document.querySelectorAll('#cardPad .padpick[data-v]').forEach(b => { if (['8bitdo', 'xbox', 'xbox25'].includes(b.dataset.v)) b.style.display = hidden.includes(b.dataset.v) ? 'none' : ''; });
     const padSig = JSON.stringify(persos);
@@ -972,7 +1399,9 @@
     const tog = { showWindow: s.windowVisible, topMost: c.TopMost, clickThrough: c.ClickThrough, decor: c.Decor,
                   micEnabled: c.MicEnabled, vrMirror: c.VrMirror, startup: s.startup, showObjects: c.ShowObjects, hideOccluders: c.HideOccluders,
                   shortcutsEnabled: c.RaccourcisActifs, padMinis: c.PadMinis, calmGames: c.TeteCalmeJeux, themeSombre: c.ThemeSombre, kbSlide: c.ClavierGlisse, mouseLift: c.SourisLevee,
-                  trackHead: c.SuiviTete, trackHands: c.SuiviMains };
+                  trackHead: c.SuiviTete, trackHands: c.SuiviMains, trackFace: c.SuiviVisage, profilsActifs: c.ProfilsJeuxActifs,
+                  lancersActifs: c.LancersActifs, reposActif: c.ReposActif, reposZzz: c.ReposZzz };
+    $('#profBody').classList.toggle('off', !c.ProfilsJeuxActifs);
     for (const [k, v] of Object.entries(tog)) document.querySelectorAll(`[data-tog="${k}"]`).forEach(cb => { cb.checked = !!v; });
     document.querySelectorAll('[data-deco]').forEach(b => b.classList.toggle('active', c.Decorations.includes(b.dataset.deco)));
     $('#decorHint').style.display = c.Decor ? 'none' : '';
@@ -1040,6 +1469,14 @@
     $('#updInstall').disabled = !!up.busy || !up.canInstall;
     $('#updInstall').title = up.canInstall ? '' : 'Installation automatique indisponible dans une version de développement';
     $('#updPage').hidden = !up.latest;
+    $('#updRollback').hidden = !up.previous;
+    $('#updRollback').disabled = !!up.busy;
+    $('#updRollback').dataset.v = up.previous || '';
+    const prevV = up.previous && up.previous !== '?' ? up.previous : 'précédente';
+    if ($('#updPrevV').textContent !== prevV) $('#updPrevV').textContent = prevV;
+    const er = s.errors || {};
+    stateBox($('#errState'), er.count ? `Journal des erreurs : ${er.count} erreur${er.count > 1 ? 's' : ''} depuis le lancement, la dernière à ${er.last} (${er.message})`
+      : er.file ? 'Journal des erreurs : aucune erreur depuis le lancement (des erreurs plus anciennes y sont notées).' : 'Journal des erreurs : vide, aucune erreur notée.', !er.count);
     const notes = up.available && up.notes ? up.notes.split(/\n#+\s*Installation/)[0].replace(/^#+\s*/gm, '').replace(/\*\*/g, '').replace(/`/g, '').trim() : '';
     $('#updNotes').hidden = !notes;
     $('#updNotes').textContent = notes ? 'Nouveautés de la version ' + up.latest + ' :\n' + notes : '';
